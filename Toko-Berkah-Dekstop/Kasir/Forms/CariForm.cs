@@ -21,7 +21,13 @@ public class CariForm : Form
         ShowInTaskbar = false;
         Font = new Font("Segoe UI", 11f);
 
-        e = new TextBox { Dock = DockStyle.Top, Text = kata };
+        e = new TextBox { Dock = DockStyle.Fill, Text = kata };
+        // satu kolom untuk kode, barcode, atau nama (sama seperti di layar kasir)
+        var barisCari = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, RowCount = 1 };
+        barisCari.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        barisCari.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        barisCari.Controls.Add(new Label { Text = "Kode / Barcode / Nama:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 8, 0) }, 0, 0);
+        barisCari.Controls.Add(e, 1, 0);
         // daftar hasil dalam bentuk kolom: Kode | Nama | Kategori | Harga | Stok
         lv = new ListView
         {
@@ -54,7 +60,7 @@ public class CariForm : Form
         var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12) };
         pad.Controls.Add(lv);
         pad.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 10 });
-        pad.Controls.Add(e);
+        pad.Controls.Add(barisCari);
         pad.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 10 });
         pad.Controls.Add(barisKat);
         Controls.Add(pad);
@@ -63,7 +69,7 @@ public class CariForm : Form
         e.TextChanged += (s, a) => Cari();
         e.KeyDown += (s, a) =>
         {
-            if (a.KeyCode == Keys.Enter) { a.SuppressKeyPress = true; Pilih(); }
+            if (a.KeyCode == Keys.Enter) { a.SuppressKeyPress = true; PilihDariKolom(); }
             else if (a.KeyCode == Keys.Down) { a.Handled = true; lv.Focus(); }
         };
         lv.KeyDown += (s, a) =>
@@ -88,6 +94,19 @@ public class CariForm : Form
         }
         lv.EndUpdate();
         if (lv.Items.Count > 0) { lv.Items[0].Selected = true; lv.Items[0].Focused = true; }
+    }
+
+    // Enter di kolom cari: kalau isinya persis sama dengan kode/barcode sebuah barang, langsung pilih barang itu
+    // (cocok untuk scanner). Kalau bukan, pilih baris yang sedang disorot di daftar (hasil cari nama).
+    void PilihDariKolom()
+    {
+        var teks = e.Text.Trim();
+        if (teks.Length > 0)
+        {
+            var p = Db.CariKode(teks);
+            if (p != null) { Terpilih = p; DialogResult = DialogResult.OK; return; }
+        }
+        Pilih();
     }
 
     void Pilih()
