@@ -43,15 +43,20 @@ public class ProdukForm : Form
         var daftar = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 12, 12, 6) };
         daftar.Controls.Add(lv);
 
-        // ---- kotak cari (paling atas): hanya menyaring daftar, tidak mengubah data
+        // ---- kotak cari: hanya menyaring daftar, tidak mengubah data
         eCari = new TextBox
         {
             Dock = DockStyle.Fill,
-            PlaceholderText = "Cari kode atau nama produk...",
+            PlaceholderText = "Scan barcode atau ketik kode / nama...",
             Margin = new Padding(3, 3, 12, 3),
         };
         lblJumlah = new Label { AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3) };
         eCari.TextChanged += (s, a) => Muat();
+        // Enter: kalau isinya persis sama dengan kode/barcode, barisnya langsung dipilih (cocok untuk scanner)
+        eCari.KeyDown += (s, a) =>
+        {
+            if (a.KeyCode == Keys.Enter) { a.SuppressKeyPress = true; PilihPersis(); }
+        };
 
         var filter = new TableLayoutPanel
         {
@@ -64,7 +69,7 @@ public class ProdukForm : Form
         filter.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         filter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         filter.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        filter.Controls.Add(new Label { Text = "Cari:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 3, 6, 3) }, 0, 0);
+        filter.Controls.Add(new Label { Text = "Kode / Barcode / Nama:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 3, 6, 3) }, 0, 0);
         filter.Controls.Add(eCari, 1, 0);
         filter.Controls.Add(lblJumlah, 2, 0);
 
@@ -72,7 +77,7 @@ public class ProdukForm : Form
         Controls.Add(daftar);
         Controls.Add(filter);
 
-        Shown += (s, a) => Ui.FitColumn(lv, 1);
+        Shown += (s, a) => { Ui.FitColumn(lv, 1); eCari.Focus(); };
         Activated += (s, a) => Muat(); // selalu ambil data terbaru dari database
         Muat();
     }
@@ -88,5 +93,19 @@ public class ProdukForm : Form
             lv.Items.Add(new ListViewItem(new[] { p.Kode, p.Nama, p.Harga.ToString(), p.Stok.ToString() }) { Name = p.Kode });
         lv.EndUpdate();
         lblJumlah.Text = data.Count + " produk";
+    }
+
+    // Isi kolom persis sama dengan kode/barcode -> barisnya dipilih dan digulung ke layar. Data tidak diubah.
+    void PilihPersis()
+    {
+        var kode = eCari.Text.Trim();
+        if (kode.Length == 0) return;
+        var baris = lv.Items.Find(kode, false);
+        if (baris.Length == 0) return; // bukan kode persis: daftar sudah tersaring berdasarkan nama
+        lv.SelectedItems.Clear();
+        baris[0].Selected = true;
+        baris[0].Focused = true;
+        baris[0].EnsureVisible();
+        eCari.SelectAll(); // siap untuk scan berikutnya
     }
 }
