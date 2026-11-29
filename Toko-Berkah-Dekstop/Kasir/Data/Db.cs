@@ -78,40 +78,8 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
             cmd.ExecuteNonQuery();
         }
 
-        long jumlah;
-        using (var cmd = c.CreateCommand())
-        {
-            cmd.CommandText = "SELECT COUNT(*) FROM produk";
-            jumlah = (long)cmd.ExecuteScalar()!;
-        }
-        if (jumlah == 0)
-        {
-            var contoh = new (string, string, long, long, string)[]
-            {
-                ("8991001", "Indomie Goreng", 3500, 100, "Makanan"),
-                ("8991002", "Aqua 600ml", 4000, 48, "Minuman"),
-                ("8991003", "Teh Botol Sosro", 5000, 36, "Minuman"),
-                ("8991004", "Gula Pasir 1kg", 17000, 20, "Bahan Pokok"),
-                ("8991005", "Minyak Goreng 1L", 18500, 24, "Bahan Pokok"),
-                ("8991006", "Beras 5kg", 68000, 10, "Bahan Pokok"),
-                ("8991007", "Kopi Kapal Api Sachet", 1500, 200, "Minuman"),
-                ("8991008", "Roti Tawar", 16000, 12, "Makanan"),
-            };
-            using var tx = c.BeginTransaction();
-            foreach (var (kode, nama, harga, stok, kategori) in contoh)
-            {
-                using var cmd = c.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = "INSERT INTO produk(kode,nama,harga,stok,kategori) VALUES($k,$n,$h,$s,$g)";
-                cmd.Parameters.AddWithValue("$k", kode);
-                cmd.Parameters.AddWithValue("$n", nama);
-                cmd.Parameters.AddWithValue("$h", harga);
-                cmd.Parameters.AddWithValue("$s", stok);
-                cmd.Parameters.AddWithValue("$g", kategori);
-                cmd.ExecuteNonQuery();
-            }
-            tx.Commit();
-        }
+        // Produk contoh bawaan sudah tidak dibuat lagi. Daftar produk diambil dari Supabase saat sinkron
+        // (login pertama perlu internet).
     }
 
     // ------------------------------------------------------------ sinkron Supabase
@@ -475,6 +443,23 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
         return b.ToString();
     }
 
+    // Kolom harga_beli (harga kulak) dipakai laporan laba. Dibuat di sini juga supaya
+    // sinkron tidak error di laptop yang belum pernah membuka laporan.
+    static void PastikanKolomHargaBeli(SqliteConnection c)
+    {
+        bool ada = false;
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info(produk)";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) if (r.GetString(1) == "harga_beli") ada = true;
+        }
+        if (ada) return;
+        using var ubah = c.CreateCommand();
+        ubah.CommandText = "ALTER TABLE produk ADD COLUMN harga_beli INTEGER NOT NULL DEFAULT 0";
+        ubah.ExecuteNonQuery();
+    }
+
     // ------------------------------------------------------------ unduh dari Supabase
     // Arah sebaliknya dari SinkronKeluar: tarik master produk & kategori dari
     // Supabase ke SQLite lokal, supaya kategori dan hasil pencarian di desktop
@@ -484,7 +469,7 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
     public static (bool ok, string pesan) SinkronMasuk()
     {
         List<JsonObject> supa;
-        try { supa = Supa.Get("produk?select=id,barcode,nama,harga_jual,stok,kategori_id"); }
+        try { supa = Supa.Get("produk?select=id,barcode,nama,harga_jual,harga_beli,stok,kategori_id"); }
         catch (Exception e) { return (false, "Gagal menghubungi Supabase: " + e.Message); }
 
         // id kategori -> nama, supaya kolom kategori lokal berisi nama (bukan angka)
@@ -498,6 +483,7 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
 
         int baru = 0, ubah = 0;
         using var c = Open();
+        PastikanKolomHargaBeli(c);
 
         // Nama kategori resmi dari web, dipakai untuk menyelaraskan ejaan lama
         // (mis. 'Lainnya' bawaan aplikasi -> 'Lain-lain' seperti di web).
@@ -520,6 +506,7 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
                 var barcode = p["barcode"]?.ToString();
                 var kode = string.IsNullOrWhiteSpace(barcode) ? "S" + p["id"] : barcode!;
                 var harga = Angka(p["harga_jual"]);
+                var hargaBeli = Angka(p["harga_beli"]); // harga kulak dari web, dipakai laporan laba
                 var stok = Angka(p["stok"]);
 
                 var kid = p["kategori_id"];
@@ -566,13 +553,15 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
                     if (bedaKode)
                     {
                         cmd.CommandText = @"UPDATE produk SET kode=$k, nama=$n, kategori=$g,
-                                            stok=$s, harga=CASE WHEN $h > 0 THEN $h ELSE harga END
+                                            stok=$s, harga=CASE WHEN $h > 0 THEN $h ELSE harga END,
+                                            harga_beli=CASE WHEN $hb > 0 THEN $hb ELSE harga_beli END
                                             WHERE kode=$lama";
                     }
                     else
                     {
                         cmd.CommandText = @"UPDATE produk SET nama=$n, kategori=$g,
-                                            stok=$s, harga=CASE WHEN $h > 0 THEN $h ELSE harga END
+                                            stok=$s, harga=CASE WHEN $h > 0 THEN $h ELSE harga END,
+                                            harga_beli=CASE WHEN $hb > 0 THEN $hb ELSE harga_beli END
                                             WHERE kode=$lama";
                     }
                     cmd.Parameters.AddWithValue("$lama", kodeLokal);
@@ -580,18 +569,52 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
                 }
                 else
                 {
-                    cmd.CommandText = @"INSERT INTO produk(kode,nama,harga,stok,kategori)
-                                        VALUES($k,$n,$h,$s,$g)";
+                    cmd.CommandText = @"INSERT INTO produk(kode,nama,harga,stok,kategori,harga_beli)
+                                        VALUES($k,$n,$h,$s,$g,$hb)";
                     baru++;
                 }
                 cmd.Parameters.AddWithValue("$k", kode);
                 cmd.Parameters.AddWithValue("$n", nama);
                 cmd.Parameters.AddWithValue("$h", harga);
+                cmd.Parameters.AddWithValue("$hb", hargaBeli);
                 cmd.Parameters.AddWithValue("$s", stok);
                 cmd.Parameters.AddWithValue("$g", kategori);
                 cmd.ExecuteNonQuery();
             }
             tx.Commit();
+        }
+
+        // Hapus produk lokal yang tidak ada di Supabase (mis. produk contoh bawaan lama).
+        // Aman: hanya jalan kalau daftar web terbaca dan tidak ada antrian kirim yang tertunda.
+        // Riwayat transaksi tetap ada karena tabel detail menyimpan nama dan harga sendiri.
+        int dihapus = 0;
+        if (supa.Count > 0 && JumlahAntrian() == 0)
+        {
+            var kodeAda = new HashSet<string>(StringComparer.Ordinal);
+            var namaAda = new HashSet<string>();
+            foreach (var p in supa)
+            {
+                var bc = p["barcode"]?.ToString();
+                kodeAda.Add(string.IsNullOrWhiteSpace(bc) ? "S" + p["id"] : bc!);
+                var nm = p["nama"]?.ToString();
+                if (!string.IsNullOrWhiteSpace(nm)) namaAda.Add(NormalNama(nm!));
+            }
+            var buang = new List<string>();
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "SELECT kode,nama FROM produk";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                    if (!kodeAda.Contains(r.GetString(0)) && !namaAda.Contains(NormalNama(r.GetString(1))))
+                        buang.Add(r.GetString(0));
+            }
+            foreach (var kode in buang)
+            {
+                using var del = c.CreateCommand();
+                del.CommandText = "DELETE FROM produk WHERE kode=$k";
+                del.Parameters.AddWithValue("$k", kode);
+                dihapus += del.ExecuteNonQuery();
+            }
         }
 
         // Rapikan ejaan kategori lama agar daftar tidak berisi 'Lainnya' dan
@@ -623,7 +646,7 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
             }
         }
 
-        return (true, $"Produk dari web: {baru} baru, {ubah} diperbarui, {petaKategori.Count} kategori.");
+        return (true, $"Produk dari web: {baru} baru, {ubah} diperbarui, {dihapus} produk lokal dihapus, {petaKategori.Count} kategori.");
     }
 
     // Angka JSON -> long, aman untuk null / desimal.
