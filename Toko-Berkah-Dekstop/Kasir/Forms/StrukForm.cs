@@ -44,7 +44,7 @@ public class StrukForm : Form
         baris.Add(Tengah("Terima kasih"));
         baris.Add(Tengah("Selamat belanja lagi"));
 
-        Text = "Struk";
+        Text = "Nota";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = false;

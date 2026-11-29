@@ -197,7 +197,7 @@ public class MainForm : Form
             if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Tambah(); }
         };
         atas.Controls.Add(entKode);
-        atas.Controls.Add(new Label { Text = "Qty:", AutoSize = true, Margin = new Padding(8, 10, 4, 0) });
+        atas.Controls.Add(new Label { Text = "Jumlah:", AutoSize = true, Margin = new Padding(8, 10, 4, 0) });
         entQty = new TextBox { Font = new Font("Segoe UI", 14f), Width = 55, Text = "1" };
         atas.Controls.Add(entQty);
 
