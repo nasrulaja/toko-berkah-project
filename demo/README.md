@@ -11,14 +11,13 @@ Tidak perlu build apa pun.
 
 | Item | Ukuran | Keterangan |
 |---|---|---|
-| [`desktop/Kasir-Demo.zip`](desktop/Kasir-Demo.zip) | 3,7 MB | **Disarankan** — unduh lalu ekstrak |
-| [`desktop/Kasir/`](desktop/Kasir/) | ± 12 MB | Isi yang sama, tanpa zip (dilihat per file) |
+| [`desktop/Kasir/`](desktop/Kasir/) | ± 12 MB | Aplikasi siap jalan — unduh seluruh isi folder |
 
-1. Unduh `Kasir-Demo.zip` → **ekstrak** → jalankan `Kasir.exe`
+1. Unduh **seluruh isi** folder `desktop/Kasir/` → jalankan `Kasir.exe`
 2. Syarat: Windows 64-bit + [.NET 8 Runtime (Desktop)](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-> ⚠️ Jangan jalankan `Kasir.exe` langsung dari dalam ZIP — file `.dll` pendampingnya
-> tidak akan ditemukan dan aplikasi langsung error.
+> ⚠️ Jangan jalankan `Kasir.exe` sendirian — file `.dll` pendampingnya
+> harus ada di folder yang sama atau aplikasi langsung error.
 
 ---
 
@@ -49,14 +48,14 @@ Tidak perlu unduh — buka langsung:
 
 Login web demo: `berkah@gmail.com` / `berkah123`
 
-Kode sumbernya ada di root repo (`index.html`, `js/`, `css/`).
+Kode sumbernya ada di [`web/`](../web/) (`index.html`, `js/`, `css/`).
 
 ---
 
 ## Catatan
 
 - Folder ini hanya berisi **hasil build**. Kode sumber ada di
-  [`Toko-Berkah-Dekstop/`](../Toko-Berkah-Dekstop/),
-  [`TokoBerkah-Android-Owner/`](../TokoBerkah-Android-Owner/), dan root repo.
+  [`desktop/`](../desktop/),
+  [`mobile/`](../mobile/), dan [`web/`](../web/).
 - Setelah mengubah kode, build ulang lalu ganti file di sini (lihat README proyek masing-masing).
 - APK release belum ditandatangani — jangan dipakai untuk distribusi publik.

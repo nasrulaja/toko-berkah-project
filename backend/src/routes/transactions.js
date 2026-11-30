@@ -1,7 +1,7 @@
 /* Transaksi kasir (tabel transaksi + detail_transaksi) dan tutup buku
    (tabel tutup_buku). Satu POST transaksi = insert induk + detail +
    pengurangan stok produk + catatan stok_mutasi jenis 'keluar',
-   mengikuti perilaku aplikasi Desktop (Toko-Berkah-Dekstop). */
+   mengikuti perilaku aplikasi Desktop (`desktop/`). */
 const express = require('express');
 const { get, write } = require('../supabase');
 const { mutasi } = require('./stock');
