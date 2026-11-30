@@ -1,7 +1,7 @@
 # Toko Berkah — Backend
 
 Server REST (Node.js + Express) yang menyambungkan aplikasi ke **database Supabase**
-yang sudah dipakai web (`js/core/api.js`) dan desktop (`Toko-Berkah-Dekstop`).
+yang sudah dipakai web (`web/js/core/api.js`) dan desktop (`desktop/`).
 Satu database = satu sumber kebenaran, jadi stok/harga tidak lagi beda antar halaman.
 
 ## Menjalankan

@@ -1,7 +1,7 @@
 /* Login & token — hash sandi mengikuti format yang dipakai di database:
    - bcrypt ("$2a$...", dipakai tabel users saat ini)
    - "base64(garam):base64(hash)" PBKDF2-SHA256, 100.000 iterasi, 32 byte
-     (format lama Toko-Berkah-Dekstop — tetap didukung)
+     (format lama aplikasi Desktop — tetap didukung)
    Token: JWT sederhana (HMAC-SHA256) tanpa pustaka tambahan. */
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');

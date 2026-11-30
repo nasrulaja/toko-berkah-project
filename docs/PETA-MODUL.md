@@ -6,28 +6,31 @@ yang masih merujuk ke `app.js` sebagai satu berkas tunggal.
 ## Struktur folder
 
 ```
-index.html              kerangka halaman (kosong, diisi app.js)
-js/
-├── app.js              pengendali utama + routing
-├── pages.js            semua halaman (mengembalikan string HTML)
-├── ui.js               helper DOM & format
-├── charts.js           grafik dashboard
-├── splash.js           layar sambutan
-├── glass-rail.js       rail kaca (skrip non-modul)
-└── core/
-    ├── db.js           sumber data tunggal (state, mutasi, seed)
-    └── api.js          penghubung Supabase
-css/
-├── style.css           gaya dasar
-├── glass.css           glassmorphism + rail
-├── mobile.css          penataan HP (< 992px)
-├── light.css           tema terang
-├── loader.css          loader & indikator
-├── splash.css          splash screen
-└── pages/
-    ├── dashboard.css   halaman dashboard
-    └── penjualan.css   halaman catat penjualan
+web/
+├── index.html          kerangka halaman (kosong, diisi app.js)
+├── js/
+│   ├── app.js          pengendali utama + routing
+│   ├── pages.js        semua halaman (mengembalikan string HTML)
+│   ├── ui.js           helper DOM & format
+│   ├── charts.js       grafik dashboard
+│   ├── splash.js       layar sambutan
+│   ├── glass-rail.js   rail kaca (skrip non-modul)
+│   └── core/
+│       ├── db.js       sumber data tunggal (state, mutasi, seed)
+│       └── api.js      penghubung Supabase
+├── css/
+│   ├── style.css       gaya dasar
+│   ├── glass.css       glassmorphism + rail
+│   ├── mobile.css      penataan HP (< 992px)
+│   ├── light.css       tema terang
+│   ├── loader.css      loader & indikator
+│   ├── splash.css      splash screen
+│   └── pages/
+│       ├── dashboard.css   halaman dashboard
+│       └── penjualan.css   halaman catat penjualan
+└── assets/             logo, ikon, gambar splash
 ```
+
 
 ## Tanggung jawab per berkas
 

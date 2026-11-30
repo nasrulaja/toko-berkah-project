@@ -9,11 +9,11 @@ satu database, satu sumber kebenaran.
 
 [![Demo Web](https://img.shields.io/badge/Demo-Web-2d9cdb?style=for-the-badge&logo=githubpages&logoColor=white)](https://nasrulaja.github.io/toko-berkah-project/)
 [![Supabase](https://img.shields.io/badge/Database-Supabase-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)](#-backend--database)
-[![Desktop](https://img.shields.io/badge/Desktop-.NET%208-512bd4?style=for-the-badge&logo=dotnet&logoColor=white)](Toko-Berkah-Dekstop/README.md)
+[![Desktop](https://img.shields.io/badge/Desktop-.NET%208-512bd4?style=for-the-badge&logo=dotnet&logoColor=white)](desktop/README.md)
 [![Android](https://img.shields.io/badge/Android-Kotlin-3ddc84?style=for-the-badge&logo=android&logoColor=white)](#-versi-android)
 
 [Coba Web](https://nasrulaja.github.io/toko-berkah-project/) ·
-[Unduh Desktop](Kasir-Demo.zip) ·
+[Unduh Desktop](demo/desktop/Kasir/) ·
 [APK Android](demo/android/) ·
 [Backend](backend/README.md) ·
 [Dokumentasi](#-peta-dokumentasi)
@@ -83,29 +83,29 @@ Android ────────┘
 | Saya ingin… | Lakukan ini |
 |---|---|
 | **Mencoba web** | Buka [demo web](https://nasrulaja.github.io/toko-berkah-project/), login `berkah@gmail.com` / `berkah123` |
-| **Mencoba kasir Desktop** | Unduh [`Kasir-Demo.zip`](Kasir-Demo.zip), **ekstrak**, jalankan `Kasir.exe` (login `kasir@gmail.com` / `kasir123`) |
+| **Mencoba kasir Desktop** | Jalankan [`demo/desktop/Kasir/Kasir.exe`](demo/desktop/Kasir/) (login `kasir@gmail.com` / `kasir123`) |
 | **Mencoba Android** | Pasang APK dari [`demo/android/`](demo/android/) |
-| **Menjalankan web di komputer sendiri** | `python3 -m http.server 8000` di folder repo, buka `http://localhost:8000` |
-| **Membuat ulang database** | Jalankan [`database_toko_berkah_lengkap.sql`](database_toko_berkah_lengkap.sql) di Supabase → SQL Editor |
+| **Menjalankan web di komputer sendiri** | `python3 -m http.server 8000` di dalam folder [`web/`](web/), buka `http://localhost:8000` |
+| **Membuat ulang database** | Jalankan [`database/database_toko_berkah_lengkap.sql`](database/database_toko_berkah_lengkap.sql) di Supabase → SQL Editor |
 
 ## 📦 Daftar Platform
 
 | Platform | Status | Teknologi | Lokasi |
 |---|---|---|---|
-| **Web** | ✅ Tersedia | HTML + CSS + JS (ES Module, tanpa build), data dari Supabase | root repo (`index.html`, `js/`, `css/`) |
-| **Desktop** | ✅ Tersedia | C# WinForms (.NET 8) + SQLite, sinkron ke Supabase | `Toko-Berkah-Dekstop/` |
-| **Android** | ✅ Kode sumber + APK | Kotlin (2 modul Gradle: `app`, `pages`), CameraX + ML Kit, Supabase REST | kode: `TokoBerkah-Android-App/`, APK: `demo/android/` |
+| **Web** | ✅ Tersedia | HTML + CSS + JS (ES Module, tanpa build), data dari Supabase | `web/` (`index.html`, `js/`, `css/`) |
+| **Desktop** | ✅ Tersedia | C# WinForms (.NET 8) + SQLite, sinkron ke Supabase | `desktop/` |
+| **Mobile (Android)** | ✅ Kode sumber + APK | Kotlin (2 modul Gradle: `app`, `pages`), CameraX + ML Kit, Supabase REST | kode: `mobile/`, APK: `demo/android/` |
 | **Backend** | ⚙️ Opsional | Node.js + Express → Supabase | `backend/` (+ `render.yaml` untuk Render) |
-| **Database** | 🗄️ Skema + data contoh | PostgreSQL / Supabase | `database_toko_berkah_lengkap.sql` |
+| **Database** | 🗄️ Skema + data contoh | PostgreSQL / Supabase | `database/database_toko_berkah_lengkap.sql` |
 
-**Paket siap pakai (APK Android, aplikasi Desktop) ada di [`demo/`](demo/), dan zip Desktop juga ada di root: [`Kasir-Demo.zip`](Kasir-Demo.zip).**
+**Paket siap pakai (APK Android, aplikasi Desktop) ada di [`demo/`](demo/).**
 
 ---
 
 ## 🖥️ Versi Desktop (Windows)
 
 Aplikasi kasir native. **Full bahasa Indonesia** (Surel / Kata Sandi). Detail
-lengkap ada di [`Toko-Berkah-Dekstop/README.md`](Toko-Berkah-Dekstop/README.md).
+lengkap ada di [`desktop/README.md`](desktop/README.md).
 
 - **Teknologi:** C# WinForms (.NET 8) + SQLite (`Microsoft.Data.Sqlite`), ekspor laporan via ClosedXML
 - **Fitur:** input barcode, keranjang, kembalian otomatis, struk, stok berkurang otomatis, kelola produk (hanya-baca untuk kasir), tutup kasir, laporan harian/bulanan + ekspor Excel, dan **sinkron otomatis ke Supabase** (data muncul di web)
@@ -114,10 +114,9 @@ lengkap ada di [`Toko-Berkah-Dekstop/README.md`](Toko-Berkah-Dekstop/README.md).
 
 | Untuk | Ambil ini | Cara pakai |
 |---|---|---|
-| **Paling mudah** | [`Kasir-Demo.zip`](https://github.com/nasrulaja/toko-berkah-project/raw/main/Kasir-Demo.zip) | Unduh, ekstrak, jalankan `Kasir.exe` |
-| **Tanpa zip** | folder [`demo/desktop/Kasir/`](demo/desktop/Kasir/) | Unduh seluruh isi folder, lalu jalankan `Kasir.exe` |
+| **Paling mudah** | folder [`demo/desktop/Kasir/`](demo/desktop/Kasir/) | Unduh seluruh isi folder, lalu jalankan `Kasir.exe` |
 
-> Wajib **diekstrak dulu**. Jangan jalankan `Kasir.exe` dari dalam ZIP: aplikasi tidak akan menemukan file pendampingnya dan langsung error.
+> Unduh **seluruh isi folder**, jangan hanya `Kasir.exe`: aplikasi tidak akan menemukan file pendampingnya dan langsung error.
 
 Syarat: Windows 64-bit + [.NET 8 Runtime (Desktop)](https://dotnet.microsoft.com/download/dotnet/8.0).
 
@@ -129,13 +128,13 @@ Yang bisa dicoba: login kasir, cari barang lewat barcode, keranjang, bayar + kem
 
 ### Menjalankan (butuh .NET 8 SDK)
 ```bash
-cd Toko-Berkah-Dekstop/Kasir
+cd desktop/Kasir
 dotnet run
 ```
 
 ### Membuat .exe mandiri (tanpa perlu install .NET di PC tujuan)
 ```bash
-cd Toko-Berkah-Dekstop/Kasir
+cd desktop/Kasir
 dotnet publish -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
@@ -158,7 +157,7 @@ web**; transaksi dicatat lewat aplikasi Desktop lalu otomatis muncul di web.
 
 ### Menjalankan lokal
 1. Clone atau download repo ini
-2. Jalankan server statis di folder proyek, mis. `python3 -m http.server 8000` (atau `npx serve`)
+2. Masuk ke folder `web/`, lalu jalankan server statis, mis. `python3 -m http.server 8000` (atau `npx serve`)
 3. Buka `http://localhost:8000` di browser (Chrome/Firefox/Edge terbaru)
 4. Login dengan akun demo di bawah
 
@@ -205,21 +204,21 @@ Catatan perilaku:
 
 ### Struktur kode web
 
-> Setiap berkas diawali banner **PETA FILE** dan dibagi dengan penanda
-> `BAGIAN n — NAMA`. Cukup cari teks `BAGIAN` di editor untuk melompat
-> antar bagian tanpa perlu membaca seluruh berkas.
+> Semua kode web ada di folder **`web/`**. Setiap berkas diawali banner **PETA FILE**
+> dan dibagi dengan penanda `BAGIAN n — NAMA`. Cukup cari teks `BAGIAN` di editor
+> untuk melompat antar bagian tanpa perlu membaca seluruh berkas.
 
-- **`index.html`** — Kerangka halaman (`#app`, `#ov`), pemuatan font/CSS, layar sambutan 3D (inline, gambar di `assets/splash/`), dan pemanggilan skrip.
-- **`js/app.js`** — Titik masuk: daftar halaman & menu, routing hash URL, animasi pindah halaman, event binding utama, panggilan scanner global.
-- **`js/pages.js`** — Render seluruh halaman (Beranda, Produk, Stok, Stok Menipis, Laporan, Tutup Buku, Transaksi, Notifikasi, Panduan, Pengaturan, Login).
-- **`js/ui.js`** — Utilitas DOM, format Rupiah & tanggal, toast, modal, escape HTML, ikon SVG.
-- **`js/charts.js`** — Grafik dashboard/laporan.
-- **`js/glass-rail.js`** — Rail vertikal desktop dengan fisika *spring*.
-- **`js/core/api.js`** — Klien Supabase (REST): memuat semua tabel dan menyimpan perubahan (kategori → produk → mutasi stok), alamat & kunci publik project.
-- **`js/core/db.js`** — Keadaan data di memori (`load`, `save`, `mut`) dan status sambungan.
-- **`js/core/excel.js`** — Pembuat berkas Excel `.xls` (SpreadsheetML) tanpa pustaka luar.
-- **`js/core/scan.js`** — Pendengar alat scanner fisik dan jendela Scan.
-- **`css/style.css`** · **`glass.css`** · **`light.css`** · **`mobile.css`** · **`login.css`** · **`transisi.css`** · **`loader.css`** · **`scan.css`** · **`panduan.css`** · **`pages/dashboard.css`** — gaya dasar, kaca, tema terang (dimuat paling akhir), HP, login, animasi, dan tiap halaman.
+- **`web/index.html`** — Kerangka halaman (`#app`, `#ov`), pemuatan font/CSS, layar sambutan 3D (inline, gambar di `web/assets/splash/`), dan pemanggilan skrip.
+- **`web/js/app.js`** — Titik masuk: daftar halaman & menu, routing hash URL, animasi pindah halaman, event binding utama, panggilan scanner global.
+- **`web/js/pages.js`** — Render seluruh halaman (Beranda, Produk, Stok, Stok Menipis, Laporan, Tutup Buku, Transaksi, Notifikasi, Panduan, Pengaturan, Login).
+- **`web/js/ui.js`** — Utilitas DOM, format Rupiah & tanggal, toast, modal, escape HTML, ikon SVG.
+- **`web/js/charts.js`** — Grafik dashboard/laporan.
+- **`web/js/glass-rail.js`** — Rail vertikal desktop dengan fisika *spring*.
+- **`web/js/core/api.js`** — Klien Supabase (REST): memuat semua tabel dan menyimpan perubahan (kategori → produk → mutasi stok), alamat & kunci publik project.
+- **`web/js/core/db.js`** — Keadaan data di memori (`load`, `save`, `mut`) dan status sambungan.
+- **`web/js/core/excel.js`** — Pembuat berkas Excel `.xls` (SpreadsheetML) tanpa pustaka luar.
+- **`web/js/core/scan.js`** — Pendengar alat scanner fisik dan jendela Scan.
+- **`web/css/`** — `style.css` · `glass.css` · `light.css` · `mobile.css` · `login.css` · `transisi.css` · `loader.css` · `scan.css` · `panduan.css` · `pages/dashboard.css` — gaya dasar, kaca, tema terang (dimuat paling akhir), HP, login, animasi, dan tiap halaman.
 
 ### Catatan teknis web
 - Tidak ada build process — cukup server statis.
@@ -228,11 +227,11 @@ Catatan perilaku:
 
 ---
 
-## 📱 Versi Android
+## 📱 Versi Mobile (Android)
 
 Aplikasi Android **native untuk pemilik toko**: cek harga, ubah harga, cek stok, dan
 barang masuk dari HP, terhubung langsung ke **Supabase** (REST, tanpa server perantara).
-Kode sumber ada di [`TokoBerkah-Android-App/`](TokoBerkah-Android-App/).
+Kode sumber ada di [`mobile/`](mobile/).
 
 Halaman yang ada di kode:
 - **Login** dan **Cek Stok**
@@ -246,7 +245,7 @@ Teknologi: Kotlin · dua modul Gradle (`:app`, `:pages`) · AndroidX · CameraX 
 Supabase PostgREST · minSdk 24.
 
 ### Membuka & membangun
-Buka folder `TokoBerkah-Android-App/` di Android Studio, tunggu sinkronisasi Gradle, lalu jalankan
+Buka folder `mobile/` di Android Studio, tunggu sinkronisasi Gradle, lalu jalankan
 modul `app`. (Pemindaian dengan kamera hanya ada di aplikasi Android; versi web memakai alat scanner fisik.)
 
 ### Login mobile
@@ -275,7 +274,7 @@ APK di folder ini dibuat sebelum perubahan terbaru pada kode sumber, jadi bisa b
 ## 🖧 Backend & Database
 
 - **[`backend/`](backend/README.md)** — server REST (Node.js + Express) di atas Supabase: login (JWT), produk, kategori, stok, transaksi, tutup buku. Opsional; web, desktop, dan Android sudah bisa langsung ke Supabase. Siap dideploy ke Render lewat `render.yaml` (isi `SUPABASE_SERVICE_ROLE_KEY` di dashboard, **jangan** disimpan di repo atau aplikasi klien).
-- **[`database_toko_berkah_lengkap.sql`](database_toko_berkah_lengkap.sql)** — membuat ulang database: skema 10 tabel (`roles`, `users`, `kategori`, `produk`, `rekap_penjualan`, `transaksi`, `struk`, `detail_transaksi`, `stok_mutasi`, `tutup_buku`), RLS, 15 kategori, 300 produk, akun demo, dan data transaksi contoh. Jalankan di Supabase → SQL Editor.
+- **[`database/database_toko_berkah_lengkap.sql`](database/database_toko_berkah_lengkap.sql)** — membuat ulang database: skema 10 tabel (`roles`, `users`, `kategori`, `produk`, `rekap_penjualan`, `transaksi`, `struk`, `detail_transaksi`, `stok_mutasi`, `tutup_buku`), RLS, 15 kategori, 300 produk, akun demo, dan data transaksi contoh. Jalankan di Supabase → SQL Editor.
 
 ---
 
@@ -295,5 +294,5 @@ perbaikan. Untuk perubahan besar, diskusikan dulu lewat Issue.
 | [`docs/PRD-LENGKAP.md`](docs/PRD-LENGKAP.md) | Product Requirements Document lengkap |
 | [`docs/PETA-MODUL.md`](docs/PETA-MODUL.md) | Peta modul & struktur kode web |
 | [`backend/README.md`](backend/README.md) | Endpoint dan cara menjalankan backend |
-| [`Toko-Berkah-Dekstop/README.md`](Toko-Berkah-Dekstop/README.md) | Dokumentasi aplikasi Desktop |
+| [`desktop/README.md`](desktop/README.md) | Dokumentasi aplikasi Desktop |
 

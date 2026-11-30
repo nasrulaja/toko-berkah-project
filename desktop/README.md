@@ -4,12 +4,12 @@ Aplikasi kasir desktop sederhana untuk toko kelontong, dibuat dengan **C# WinFor
 
 ## Cara mencoba aplikasi (paling cepat)
 
-1. Unduh **`Kasir-Demo.zip`** (di folder `demo/desktop/`, ukuran ± 3,7 MB)
-2. Ekstrak ke folder mana pun
+1. Unduh **seluruh isi** folder [`demo/desktop/Kasir/`](../demo/desktop/Kasir/) (ukuran ± 12 MB)
+2. Simpan di folder mana pun
 3. Jalankan **`Kasir.exe`**
 4. Masuk dengan **kasir@gmail.com** / **kasir123**
 
-> PENTING: ZIP harus **diekstrak dulu**. Jangan jalankan `Kasir.exe` langsung dari dalam ZIP, karena aplikasi tidak akan menemukan file pendampingnya. `Kasir.exe` perlu berada satu folder dengan file `.dll` lainnya.
+> PENTING: `Kasir.exe` harus berada satu folder dengan file `.dll` lainnya. Jangan memindahkan `Kasir.exe` sendirian, karena aplikasi tidak akan menemukan file pendampingnya.
 
 Syarat: Windows 64-bit dan [.NET 8 Runtime (Desktop)](https://dotnet.microsoft.com/download/dotnet/8.0). Bila belum terpasang, Windows akan menampilkan tautan unduhannya saat aplikasi dijalankan.
 
@@ -17,8 +17,7 @@ Syarat: Windows 64-bit dan [.NET 8 Runtime (Desktop)](https://dotnet.microsoft.c
 
 | Lokasi | Isi |
 |---|---|
-| [`demo/desktop/Kasir-Demo.zip`](https://github.com/nasrulaja/toko-berkah-project/raw/main/demo/desktop/Kasir-Demo.zip) | Paket siap jalan — unduh ini kalau hanya ingin mencoba |
-| [`demo/desktop/Kasir/`](../demo/desktop/Kasir/) | Isi paket yang sama tetapi belum dizip (bisa dilihat per file) |
+| [`demo/desktop/Kasir/`](../demo/desktop/Kasir/) | Paket siap jalan — unduh ini kalau hanya ingin mencoba |
 | `Kasir/` | Kode sumber lengkap (untuk diubah/dikembangkan) |
 
 ## Fitur
