@@ -1,0 +1,122 @@
+name: Release APK & EXE
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------------- DESKTOP
+  desktop:
+    name: Build Kasir.exe (self-contained)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish single-file exe
+        working-directory: desktop/Kasir
+        run: >
+          dotnet publish Kasir.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o out
+
+      - name: Rename output
+        shell: pwsh
+        run: |
+          Copy-Item desktop/Kasir/out/Kasir.exe "$env:RUNNER_TEMP/TokoBerkah-Kasir-Windows-x64.exe"
+          Compress-Archive -Path desktop/Kasir/out/Kasir.exe `
+            -DestinationPath "$env:RUNNER_TEMP/TokoBerkah-Kasir-Windows-x64.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: |
+            ${{ runner.temp }}/TokoBerkah-Kasir-Windows-x64.exe
+            ${{ runner.temp }}/TokoBerkah-Kasir-Windows-x64.zip
+
+  # ----------------------------------------------------------------- ANDROID
+  android:
+    name: Build APK (debug, signed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build debug APKs
+        working-directory: mobile
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Collect APK per ABI
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk"
+          src="mobile/app/build/outputs/apk/debug"
+          ls -R "$src"
+          # Ambil APK universal, atau per-ABI bila tersedia
+          if ls "$src"/*arm64*.apk >/dev/null 2>&1; then
+            cp "$src"/*arm64*.apk "$RUNNER_TEMP/apk/TokoBerkah-Android-arm64-v8a.apk"
+          fi
+          if ls "$src"/*armeabi*.apk >/dev/null 2>&1; then
+            cp "$src"/*armeabi*.apk "$RUNNER_TEMP/apk/TokoBerkah-Android-armeabi-v7a.apk"
+          fi
+          if [ -z "$(ls -A "$RUNNER_TEMP/apk")" ]; then
+            first=$(find "$src" -name '*.apk' | head -1)
+            cp "$first" "$RUNNER_TEMP/apk/TokoBerkah-Android-universal.apk"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: ${{ runner.temp }}/apk/*.apk
+
+  # ----------------------------------------------------------------- RELEASE
+  release:
+    name: Publish Release
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Show files
+        run: ls -lh dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Toko Berkah ${{ github.ref_name }}
+          draft: false
+          generate_release_notes: true
+          body: |
+            Paket siap pakai Toko Berkah.
+
+            **Android** — APK debug, sudah ditandatangani, langsung bisa dipasang.
+            - `TokoBerkah-Android-arm64-v8a.apk` — HP modern (disarankan)
+            - `TokoBerkah-Android-armeabi-v7a.apk` — HP lama 32-bit
+
+            **Windows** — kasir desktop, .NET 8 sudah dibundel (tidak perlu install).
+            - `TokoBerkah-Kasir-Windows-x64.exe` — satu file, langsung jalan
+            - `TokoBerkah-Kasir-Windows-x64.zip` — versi ZIP
+
+            Login demo desktop: `kasir@gmail.com` / `kasir123`
+            Login demo Android: `kasir@gmail.com` / `kasir123`
+          files: dist/*

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="Toko Berkah" width="230">
+<img src="web/assets/logo.png" alt="Toko Berkah" width="230">
 
 # Toko Berkah
 
@@ -13,8 +13,7 @@ satu database, satu sumber kebenaran.
 [![Android](https://img.shields.io/badge/Android-Kotlin-3ddc84?style=for-the-badge&logo=android&logoColor=white)](#-versi-android)
 
 [Coba Web](https://nasrulaja.github.io/toko-berkah-project/) ·
-[Unduh Desktop](demo/desktop/Kasir/) ·
-[APK Android](demo/android/) ·
+[⬇ Unduh APK & EXE](https://github.com/nasrulaja/toko-berkah-project/releases/latest) ·
 [Backend](backend/README.md) ·
 [Dokumentasi](#-peta-dokumentasi)
 
@@ -83,8 +82,8 @@ Android ────────┘
 | Saya ingin… | Lakukan ini |
 |---|---|
 | **Mencoba web** | Buka [demo web](https://nasrulaja.github.io/toko-berkah-project/), login `berkah@gmail.com` / `berkah123` |
-| **Mencoba kasir Desktop** | Jalankan [`demo/desktop/Kasir/Kasir.exe`](demo/desktop/Kasir/) (login `kasir@gmail.com` / `kasir123`) |
-| **Mencoba Android** | Pasang APK dari [`demo/android/`](demo/android/) |
+| **Mencoba kasir Desktop** | Unduh `.exe` dari [Releases](https://github.com/nasrulaja/toko-berkah-project/releases/latest), lalu jalankan (login `kasir@gmail.com` / `kasir123`) |
+| **Mencoba Android** | Unduh APK dari [Releases](https://github.com/nasrulaja/toko-berkah-project/releases/latest) |
 | **Menjalankan web di komputer sendiri** | `python3 -m http.server 8000` di dalam folder [`web/`](web/), buka `http://localhost:8000` |
 | **Membuat ulang database** | Jalankan [`database/database_toko_berkah_lengkap.sql`](database/database_toko_berkah_lengkap.sql) di Supabase → SQL Editor |
 
@@ -293,6 +292,7 @@ perbaikan. Untuk perubahan besar, diskusikan dulu lewat Issue.
 | [`docs/DEMO-ANDROID.md`](docs/DEMO-ANDROID.md) | Tangkapan layar & alur demo aplikasi Android |
 | [`docs/PRD-LENGKAP.md`](docs/PRD-LENGKAP.md) | Product Requirements Document lengkap |
 | [`docs/PETA-MODUL.md`](docs/PETA-MODUL.md) | Peta modul & struktur kode web |
+| [`docs/CARA-RELEASE.md`](docs/CARA-RELEASE.md) | Cara membuat Release berisi APK & EXE |
 | [`backend/README.md`](backend/README.md) | Endpoint dan cara menjalankan backend |
 | [`desktop/README.md`](desktop/README.md) | Dokumentasi aplikasi Desktop |
 

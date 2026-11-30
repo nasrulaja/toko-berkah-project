@@ -40,7 +40,8 @@ t2.err
 t3.err
 
 # hasil build aplikasi desktop
-Toko-Berkah-Dekstop/out/
+desktop/out/
+release-assets/
 cloudflared.exe
 tunnel.log
 tunnel.err
