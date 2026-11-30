@@ -52,14 +52,15 @@
   --c0:#F9FDFF;--c1:#C3E9FE;--c2:#97D8FE;--c3:#67C8FF;--c4:#3FB8FF;
   position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;cursor:pointer;
   background:radial-gradient(90% 70% at 50% 40%,var(--c0),var(--c1) 70%,var(--c2));
-  clip-path:circle(150% at 50% 50%);animation:tb3-out .9s cubic-bezier(.7,0,.3,1) 4.3s forwards;
+  will-change:opacity,transform,filter;animation:tb3-out 1s cubic-bezier(.45,0,.2,1) 4.3s forwards;
 }
-.tb3-splash.tb3-skip{animation:tb3-out .3s ease forwards}
+.tb3-splash.tb3-skip{animation:tb3-out .5s cubic-bezier(.45,0,.2,1) forwards}
 .tb3-splash.tb3-done{display:none}
 /* Sudah login: splash disembunyikan sejak paint pertama (dipasang skrip paling atas) */
 .tb3-off .tb3-splash{display:none}
 .tb3-splash *{box-sizing:border-box}
-@keyframes tb3-out{to{clip-path:circle(0% at 50% 50%);visibility:hidden}}
+/* penutup: memudar lembut sambil membesar tipis (tanpa lingkaran mengecil) */
+@keyframes tb3-out{0%{opacity:1;transform:scale(1);filter:blur(0)}70%{opacity:.25}100%{opacity:0;transform:scale(1.06);filter:blur(10px);visibility:hidden}}
 .tb3-blob{position:absolute;border-radius:50%}
 .tb3-blob.a{width:60vmax;height:60vmax;left:-20vmax;top:-18vmax;background:radial-gradient(closest-side,var(--c3),transparent);opacity:.35;animation:tb3-d1 14s ease-in-out infinite}
 .tb3-blob.b{width:46vmax;height:46vmax;right:-16vmax;top:12vh;background:radial-gradient(closest-side,var(--c2),transparent);opacity:.45;animation:tb3-d2 16s ease-in-out infinite}
