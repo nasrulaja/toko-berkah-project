@@ -15,9 +15,8 @@
 @keyframes tr-keluar { to { opacity: 0; transform: translateY(-14px) scale(0.96); filter: blur(8px); } }
 
 /* login: kartu dan logo menghilang sebelum beranda tampil */
-.lg.lg-out .lg-card, .lg.lg-out .lg-brand, .lg.lg-out .lg-chips { animation: tr-keluar 0.42s cubic-bezier(0.4, 0, 0.7, 1) both; pointer-events: none; }
+.lg.lg-out .lg-card, .lg.lg-out .lg-brand { animation: tr-keluar 0.42s cubic-bezier(0.4, 0, 0.7, 1) both; pointer-events: none; }
 .lg.lg-out .lg-brand { animation-delay: 0.05s; }
-.lg.lg-out .lg-chips { animation-delay: 0.1s; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* pindah halaman */
