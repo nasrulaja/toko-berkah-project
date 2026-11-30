@@ -1546,9 +1546,12 @@ export function kform(k) {
 export function login(routeFn) {
   $('#app').innerHTML =
     `<div class="lg"><div class="lg-c"><div class="lg-brand"><img class="lg-img" src="assets/logo.png" alt="Toko Berkah"><span>Sistem manajemen barang</span></div><form class="lg-card" id="af" novalidate><h2 class="lg-t">Masuk</h2><p class="lg-s">Silakan masuk untuk melanjutkan</p><div class="lg-al" id="al" role="alert" hidden></div>
-  <div class="lg-f"><label class="lg-l" for="em">${ico('mail')}Surel</label><div class="lg-w" id="w1"><span class="lg-i">${ico('mail')}</span><input id="em" name="email" type="email" autocomplete="username" placeholder="surel@contoh.com" value="berkah@gmail.com"></div></div>
-  <div class="lg-f"><label class="lg-l" for="pw">${ico('lock')}Kata sandi</label><div class="lg-w" id="w2"><span class="lg-i">${ico('lock')}</span><input id="pw" name="pw" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" value="berkah123"><button type="button" class="lg-eye" id="eye" aria-label="Tampilkan kata sandi">${ico('eye')}</button></div></div>
-  <button class="lg-b">Masuk</button></form></div></div>`;
+  <div class="lg-f"><label class="lg-l" for="em">${ico('mail')}Surel</label><div class="lg-w" id="w1"><span class="lg-i">${ico('mail')}</span><input id="em" name="email" type="email" autocomplete="username" placeholder="surel@contoh.com"></div></div>
+  <div class="lg-f"><label class="lg-l" for="pw">${ico('lock')}Kata sandi</label><div class="lg-w" id="w2"><span class="lg-i">${ico('lock')}</span><input id="pw" name="pw" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi"><button type="button" class="lg-eye" id="eye" aria-label="Tampilkan kata sandi">${ico('eye')}</button></div></div>
+  <button class="lg-b">Masuk</button></form><p class="lg-ft">© ${new Date().getFullYear()} Toko Berkah</p></div></div>`;
+  // layar sentuh: jangan memunculkan papan ketik otomatis
+  if (matchMedia('(pointer: fine)').matches) setTimeout(() => $('#em') && $('#em').focus(), 60);
+  ['#em', '#pw'].forEach((q) => ($(q).oninput = () => { $('#al').hidden = true; $(q).closest('.lg-w').classList.remove('bad'); }));
   $('#eye').onclick = () => {
     const i = $('#pw');
     i.type = i.type === 'password' ? 'text' : 'password';
@@ -1563,6 +1566,10 @@ export function login(routeFn) {
     const err = (m) => {
       al.textContent = m;
       al.hidden = false;
+      const k = $('#af');
+      k.classList.remove('goyang');
+      void k.offsetWidth;
+      k.classList.add('goyang');
     };
     if (!em || !pw) return err('Surel dan kata sandi wajib diisi');
     const user = db.users.find((u) => u.email === em && u.pw === btoa(pw));
