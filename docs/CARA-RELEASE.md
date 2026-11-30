@@ -15,7 +15,20 @@ karena ukurannya besar — folder ini di-`.gitignore`).
 | `TokoBerkah-Kasir-Windows-x64.exe` | 72 MB | Kasir Desktop — **satu file, langsung jalan** |
 | `TokoBerkah-Kasir-Windows-x64.zip` | 66 MB | Sama, bentuk ZIP (lebih cepat diunduh) |
 
-## Langkah membuat release
+## Cara paling mudah: workflow otomatis
+
+Buat tag lalu push — GitHub Actions akan build dan mengunggah semua berkas ke Releases:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Workflow `.github/workflows/release.yml` akan build APK Android + `Kasir.exe`
+self-contained, lalu membuat Release `v1.0.0` beserta berkasnya.
+Pantau di tab **Actions**. Setelah selesai, Releases langsung terisi.
+
+## Langkah membuat release (manual)
 
 1. Buka https://github.com/nasrulaja/toko-berkah-project/releases/new
 2. **Choose a tag** → ketik `v1.0.0` → klik *Create new tag*
