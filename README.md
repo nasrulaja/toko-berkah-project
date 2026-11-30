@@ -77,10 +77,15 @@ Android ────────┘
 
 <sub>Data pada tangkapan layar adalah data contoh. Tangkapan layar aplikasi Android ada di [`docs/DEMO-ANDROID.md`](docs/DEMO-ANDROID.md).</sub>
 
+## 🎬 Video Alur Penggunaan
+
+Lihat alur memakai Toko Berkah dari **web, desktop, dan mobile** di [playlist YouTube](https://youtube.com/playlist?list=PLZATjV8AN7eU&si=l90kI-baPwwlGx5j).
+
 ## 🚀 Mulai Cepat
 
 | Saya ingin… | Lakukan ini |
 |---|---|
+| **Menonton alur pemakaian** | Putar [playlist YouTube](https://youtube.com/playlist?list=PLZATjV8AN7eU&si=l90kI-baPwwlGx5j) (web, desktop, mobile) |
 | **Mencoba web** | Buka [demo web](https://nasrulaja.github.io/toko-berkah-project/), login `berkah@gmail.com` / `berkah123` |
 | **Mencoba kasir Desktop** | Unduh `.exe` dari [Releases](https://github.com/nasrulaja/toko-berkah-project/releases/latest), lalu jalankan (login `kasir@gmail.com` / `kasir123`) |
 | **Mencoba Android** | Unduh APK dari [Releases](https://github.com/nasrulaja/toko-berkah-project/releases/latest) |
