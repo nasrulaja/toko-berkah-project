@@ -153,3 +153,22 @@ i.lgi img { width: 100%; height: 100%; object-fit: contain; display: block; }
   :root:not([data-theme='dark']) .lg .lg-brand span::after { width: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .lg .lg-card.goyang { animation: none; } }
+
+/* --- Perbaikan: isian terisi otomatis browser & fokus tombol mata --- */
+/* Chrome mewarnai isian yang diisi otomatis dengan kotak biru-ungu sendiri; samakan dengan pembungkus */
+.lg .lg-w input:-webkit-autofill,
+.lg .lg-w input:-webkit-autofill:hover,
+.lg .lg-w input:-webkit-autofill:focus,
+.lg .lg-w input:-webkit-autofill:active {
+  -webkit-text-fill-color: #0d3b66;
+  caret-color: #0d3b66;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  box-shadow: 0 0 0 1000px #fff inset;
+  border-radius: 12px;
+  transition: background-color 9999s ease-in-out 0s;
+}
+/* tombol mata: tanpa kotak hitam persegi; cincin bulat lembut hanya untuk papan ketik */
+.lg .lg-eye { width: 38px; height: 38px; align-self: center; padding: 0; margin-right: -6px; border-radius: 12px; outline: 0; }
+.lg .lg-eye:focus { outline: 0; }
+.lg .lg-eye:focus-visible { box-shadow: 0 0 0 3px rgba(53, 182, 255, 0.45); background: rgba(53, 182, 255, 0.12); color: #0d3b66; }
+.lg .lg-eye:hover { background: rgba(53, 182, 255, 0.12); }
