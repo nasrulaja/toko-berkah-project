@@ -1474,7 +1474,7 @@ async function simpan(ok) {
    ========================================================================== */
 
 export function pform(p = {}) {
-  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan barcode produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Barcode</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off"></div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div><div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label><input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="${p.id ? p.stok : 0}"></div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div><div class="fg"><label>Isi per pack (pcs)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per pack. Stok di tabel tampil sebagai pack + pcs.</small></div>`;
+  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan barcode produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Barcode</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off"></div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div><div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label>${p.id ? `<input name="stok" value="${p.stok}" readonly tabindex="-1" class="ro" aria-describedby="stokcat">` : `<input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="0">`}</div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div>${p.id ? '<small id="stokcat" class="note" style="display:block;margin:-2px 0 12px">Stok saat ini tidak dapat diubah di sini. Ubah lewat menu Manajemen Stok (barang masuk, keluar, atau penyesuaian).</small>' : ''}<div class="fg"><label>Isi per pack (pcs)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per pack. Stok di tabel tampil sebagai pack + pcs.</small></div>`;
 }
 
 export function saveP(d, p) {
@@ -1486,7 +1486,7 @@ export function saveP(d, p) {
     return false;
   }
   // stok & stok minimum harus bilangan bulat >= 0
-  const stokBaru = d.stok === '' || d.stok == null ? NaN : +d.stok,
+  const stokBaru = p ? p.stok : d.stok === '' || d.stok == null ? NaN : +d.stok, // produk lama: stok tidak diubah dari form
     stokMin = d.stok_minimum === '' || d.stok_minimum == null ? NaN : +d.stok_minimum;
   if (!Number.isInteger(stokBaru) || stokBaru < 0) {
     toast('Stok harus bilangan bulat 0 atau lebih');
@@ -1513,8 +1513,6 @@ export function saveP(d, p) {
   };
   if (p) {
     Object.assign(p, v);
-    // stok diubah lewat form produk: dicatat sebagai penyesuaian agar riwayat tetap utuh
-    if (stokBaru !== p.stok) mut(p, 'penyesuaian', stokBaru - p.stok, { cat: 'Diubah lewat form produk' });
   } else {
     const n = { id: ++db.n, stok: 0, created_at: v.updated_at, ...v };
     db.produk.push(n);

@@ -4,7 +4,7 @@
    ========================================================================== */
 .scn { display: flex; gap: 8px; align-items: stretch; width: 100%; }
 .scn > input { flex: 1 1 auto; min-width: 0; }
-.flt .scn { flex: 1 1 220px; min-width: 0; }
+.flt .scn { flex: 1 1 200px; min-width: 0; max-width: 340px; }
 .flt .scn > input { width: auto; flex: 1 1 auto; }
 
 /* Kombinasi kotak cari + pilih produk (Manajemen Stok): satu kotak, daftar turun di bawahnya */
