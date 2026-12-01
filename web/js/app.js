@@ -20,7 +20,7 @@
 
 import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi } from './core/db.js?v=20261119a';
 import { $, esc, rp, dt, ico, toast, modal, ask } from './ui.js?v=20261127a';
-import { bukaScan, dengarScanner } from './core/scan.js?v=20261127a';
+import { dengarScanner } from './core/scan.js?v=20261127a';
 import {
   terapkanFilter,
   dashboard,
@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261130c';
+} from './pages.js?v=20261201a';
 
 const PG = {
   dashboard: { t: 'Beranda', s: 'Ringkasan toko hari ini', html: dashboard },
@@ -235,20 +235,6 @@ setShellRef(shell);
    tambah/ubah produk, tambah/ubah/hapus kategori, dan detail transaksi.
    ========================================================================== */
 
-/** Tombol Scan: isi kolom target dengan kode hasil scan. | param: tombol [data-scan] | return: void */
-function pakaiScan(btn) {
-  const t = document.querySelector(btn.dataset.scan);
-  if (!t) return;
-  bukaScan((kode) => {
-    t.value = kode;
-    t.dispatchEvent(new Event('input', { bubbles: true }));
-    const p = (db?.produk || []).find((x) => String(x.barcode) === kode);
-    if (t.name === 'barcode') toast(p ? 'Barcode sudah dipakai: ' + p.nama : 'Barcode terisi: ' + kode, p ? 'err' : 'ok');
-    else toast(p ? 'Ditemukan: ' + p.nama : 'Barcode belum terdaftar', p ? 'ok' : 'err');
-    t.focus();
-  });
-}
-
 /** Hasil tembakan alat scanner di luar kolom ketik: isi kolom barcode/cari yang ada di layar, atau tampilkan produknya. */
 dengarScanner((kode) => {
   const t = document.querySelector('#ov input[name=barcode]') || document.querySelector('#fcari') || document.querySelector('#mcari');
@@ -262,8 +248,6 @@ dengarScanner((kode) => {
 
 function onClick(e) {
   {
-    const sc = e.target.closest('[data-scan]');
-    if (sc) return pakaiScan(sc);
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = b.dataset.act,
