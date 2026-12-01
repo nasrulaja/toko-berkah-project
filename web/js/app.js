@@ -498,6 +498,10 @@ try {
   setMe(db.users.find((u) => u.id == s) || null);
 } catch (e) {}
 
+/* glass-rail.js adalah skrip global (bukan modul), jadi objek pengguna
+   aktif dibagikan lewat window agar kaki rail bisa menampilkan nama & peran. */
+window.__gxMe = () => me;
+
 /* Efek loading antar halaman: lapisan #pl tampil sebentar, halaman diganti
    di baliknya, lalu lapisan memudar. Dilewati bila pengguna memilih "kurangi animasi". */
 const LOAD_FEEDBACK_MS = 120;

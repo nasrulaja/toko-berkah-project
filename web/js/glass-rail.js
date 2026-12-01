@@ -99,6 +99,14 @@
     toggle.type = 'button';
     rail.appendChild(toggle);
 
+    /* Merek toko di kepala rail — mengisi ruang kosong di atas ikon menu. */
+    var brand = document.createElement('div');
+    brand.className = 'gx-rail-brand';
+    brand.innerHTML =
+      '<img class="gx-brand-logo" src="assets/logo-ikon.png" alt="" />' +
+      '<span class="gx-brand-txt"><b>Toko Berkah</b><small>Kasir &amp; Stok</small></span>';
+    rail.appendChild(brand);
+
     /* Indikator bulat yang bergerak mengikuti ikon aktif (dipakai render()). */
     var ind = document.createElement('div');
     ind.className = 'gx-rail-ind';
@@ -123,6 +131,44 @@
       rail.appendChild(b);
       return b;
     });
+
+    /* Kaki rail — pengisi ruang kosong di bawah ikon: identitas pengguna
+       yang sedang masuk + tombol Keluar (memicu tombol logout di header
+       agar logika konfirmasi keluar tetap satu sumber). */
+    var foot = document.createElement('div');
+    foot.className = 'gx-rail-foot';
+    rail.appendChild(foot);
+
+    function renderFoot() {
+      var u = (window.__gxMe && window.__gxMe()) || null,
+        nm = (u && u.nama ? String(u.nama) : 'Pengguna').trim(),
+        peran = u ? (u.bisa_kelola_barang === false ? 'Kasir' : 'Pemilik') : '',
+        out = document.querySelector('[data-act="logout"]');
+      foot.innerHTML = '';
+      var who = document.createElement('div');
+      who.className = 'gx-foot-who';
+      who.title = u && u.email ? nm + ' — ' + u.email : nm;
+      who.innerHTML = '<span class="gx-foot-av"></span><span class="gx-foot-txt"><b></b><small></small></span>';
+      who.querySelector('.gx-foot-av').textContent = nm.charAt(0).toUpperCase();
+      who.querySelector('b').textContent = nm;
+      who.querySelector('small').textContent = peran;
+      foot.appendChild(who);
+      if (out) {
+        var btn = document.createElement('button');
+        btn.className = 'gx-foot-out';
+        btn.type = 'button';
+        btn.title = 'Keluar';
+        btn.setAttribute('aria-label', 'Keluar');
+        btn.innerHTML = '<span class="tgl-label" hidden>Keluar</span>';
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          out.click();
+        });
+        foot.appendChild(btn);
+      }
+    }
+    renderFoot();
+    rail._renderFoot = renderFoot;
 
     document.body.appendChild(rail);
     rail.classList.add('built');
@@ -321,7 +367,8 @@
        dipanggil berkala (polling) agar rail muncul/hilang tanpa refresh.
        ====================================================================== */
 
-    var currentOn = -1;
+    var currentOn = -1,
+      currentWho = '';
     function sync() {
       var on = activeIndex();
       if (on >= 0 && on !== currentOn) {
@@ -330,6 +377,14 @@
           t.classList.toggle('active', j === on);
         });
         snapTo(on, CONFIG.SPRING.pos.k, CONFIG.SPRING.pos.z);
+      }
+      /* Nama pengguna bisa berubah setelah data dimuat: gambar ulang kaki rail
+         hanya bila namanya benar-benar berganti. */
+      var u = (window.__gxMe && window.__gxMe()) || null,
+        who = u && u.nama ? String(u.nama) : '';
+      if (who !== currentWho) {
+        currentWho = who;
+        renderFoot();
       }
     }
     rail._sync = sync;

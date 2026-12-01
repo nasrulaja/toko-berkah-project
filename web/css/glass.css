@@ -335,6 +335,198 @@ textarea:focus {
   display: none;
 }
 
+/* ==========================================================================
+   MEREK & KAKI RAIL
+   Mengisi ruang kosong di atas ikon menu (logo + nama toko) dan di bawah
+   ikon terakhir (pengguna aktif + tombol Keluar). Saat rail ciut, teks
+   disembunyikan dan hanya logo/bulatan inisial yang tampak.
+   ========================================================================== */
+.gx-rail-brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 8px 10px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--hd, #092c4c) 9%, transparent);
+  overflow: hidden;
+}
+.gx-rail-brand .gx-brand-logo {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 8px;
+  object-fit: contain;
+  display: block;
+}
+.gx-rail-brand .gx-brand-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+  white-space: nowrap;
+}
+.gx-rail-brand .gx-brand-txt b {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--hd, #092c4c);
+  letter-spacing: -0.1px;
+}
+.gx-rail-brand .gx-brand-txt small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tx, #646b72);
+  opacity: 0.85;
+}
+
+.gx-rail-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 8px 4px;
+  margin-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--hd, #092c4c) 9%, transparent);
+  overflow: hidden;
+}
+.gx-rail-foot .gx-foot-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.gx-rail-foot .gx-foot-av {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(140deg, #3db5ff, #0e9384);
+  box-shadow: 0 4px 10px rgba(14, 147, 132, 0.28);
+}
+.gx-rail-foot .gx-foot-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+  white-space: nowrap;
+}
+.gx-rail-foot .gx-foot-txt b {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--hd, #092c4c);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gx-rail-foot .gx-foot-txt small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tx, #646b72);
+  opacity: 0.85;
+}
+.gx-rail-foot .gx-foot-out {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #e2483d 34%, transparent);
+  background: color-mix(in srgb, #e2483d 9%, transparent);
+  color: #c93a30;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+/* Ikon keluar (pintu + panah) dibuat dari teks agar tidak perlu SVG baru. */
+.gx-rail-foot .gx-foot-out::after {
+  content: '\2192';
+  font-size: 14px;
+  line-height: 1;
+}
+.gx-rail-foot .gx-foot-out:hover {
+  background: #e2483d;
+  color: #fff;
+}
+
+/* Versi gelap */
+:root[data-theme='dark'] .gx-rail-brand,
+:root[data-theme='dark'] .gx-rail-foot {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+:root[data-theme='dark'] .gx-rail-brand .gx-brand-txt b,
+:root[data-theme='dark'] .gx-rail-foot .gx-foot-txt b {
+  color: #fff;
+}
+:root[data-theme='dark'] .gx-rail-brand .gx-brand-txt small,
+:root[data-theme='dark'] .gx-rail-foot .gx-foot-txt small {
+  color: rgba(255, 255, 255, 0.62);
+}
+:root[data-theme='dark'] .gx-rail-foot .gx-foot-out {
+  border-color: rgba(255, 120, 110, 0.45);
+  background: rgba(255, 120, 110, 0.14);
+  color: #ff9d95;
+}
+:root[data-theme='dark'] .gx-rail-foot .gx-foot-out:hover {
+  background: #e2483d;
+  color: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .gx-rail-brand,
+  :root:not([data-theme='light']) .gx-rail-foot {
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  :root:not([data-theme='light']) .gx-rail-brand .gx-brand-txt b,
+  :root:not([data-theme='light']) .gx-rail-foot .gx-foot-txt b {
+    color: #fff;
+  }
+  :root:not([data-theme='light']) .gx-rail-foot .gx-foot-out {
+    border-color: rgba(255, 120, 110, 0.45);
+    background: rgba(255, 120, 110, 0.14);
+    color: #ff9d95;
+  }
+}
+
+/* Rail ciut: sembunyikan teks, sisakan logo & inisial saja */
+.gx-rail.collapsed .gx-rail-brand {
+  justify-content: center;
+  padding: 6px 0 8px;
+}
+.gx-rail.collapsed .gx-rail-brand .gx-brand-txt,
+.gx-rail.collapsed .gx-rail-foot .gx-foot-txt,
+.gx-rail.collapsed .gx-rail-foot .gx-foot-out .tgl-label {
+  display: none;
+}
+.gx-rail.collapsed .gx-rail-foot {
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 2px;
+}
+.gx-rail.collapsed .gx-rail-foot .gx-foot-who {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+.gx-rail.collapsed .gx-rail-foot .gx-foot-out {
+  width: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
 /* Indikator geser (blob kaca) */
 .gx-rail-ind {
   position: absolute;
