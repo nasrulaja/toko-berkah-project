@@ -665,7 +665,7 @@ export function dashboard() {
   </div>
 
   <div class="dgrid3">
-    <div class="card"><div class="ch"><h4>Produk Terlaris</h4><a href="#laporan" class="btn sm">Selengkapnya</a></div><div class="cb">${
+    <div class="card"><div class="ch"><h4>Produk Terlaris ${tip('Diurutkan dari jumlah barang terjual (banyaknya unit), bukan dari besar omzet. Hanya transaksi berhasil yang dihitung, dan hanya untuk periode yang sedang dipilih. Angka "terjual" adalah total unit, contoh: 3 botol + 2 botol = 5 terjual.')}</h4><a href="#laporan" class="btn sm">Selengkapnya</a></div><div class="cb">${
       best
         .map(
           (x, i) =>
@@ -1257,7 +1257,7 @@ export function laporan() {
   <div class="card"><div class="ch"><h4>Transaksi terbanyak mingguan</h4>${hariTop && hariTop.c ? `<span class="b g">Tersibuk: ${hariTop.n} (${hariTop.c} transaksi)</span>` : ''}</div><div class="cb hr">${urutHari
     .map((h) => `<div class="hr-r"><span class="hr-n">${h.n}</span><span class="hr-b"><i style="width:${Math.round((h.c / maxHari) * 100)}%"></i></span><span class="hr-v">${h.c} <small>transaksi</small></span></div>`)
     .join('')}</div></div>
-  <div class="card"><div class="ch"><div class="ch-baris"><h4>Produk terlaris</h4>${best.length ? btnXls('Laporan Produk Terlaris') : ''}</div></div><div class="tw">${
+  <div class="card"><div class="ch"><div class="ch-baris"><h4>Produk terlaris ${tip('Diurutkan dari jumlah barang terjual (banyaknya unit), bukan dari besar omzet. Hanya transaksi berhasil pada periode terpilih yang dihitung. Kolom "Terjual" = total unit, kolom "Omzet" = nilai rupiahnya.')}</h4>${best.length ? btnXls('Laporan Produk Terlaris') : ''}</div></div><div class="tw">${
     best.length
       ? `<table data-size="5"><tr><th>No</th><th>Produk</th><th class="r">Terjual</th><th class="r">Omzet</th></tr>${best.map(([n, x], i) => `<tr><td>${i + 1}</td><td><b>${esc(n)}</b></td><td class="r">${x.q}</td><td class="r">${rp(x.v)}</td></tr>`).join('')}</table>`
       : kosongTrx(pakaiRentang && periodeMasaDepan(dari, sampai), 'Produk terlaris muncul setelah ada transaksi.')
