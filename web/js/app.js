@@ -100,6 +100,9 @@ const cur = () => {
  *  sekadar gambar ulang setelah data berubah. | param: - | return: string */
 let halamanLalu = null;
 
+/** Id kartu/tabel yang harus digulir & disorot setelah halaman digambar (dari parameter ke= pada tautan). */
+let tujuanTabel = null;
+
 function shell() {
   const k = cur(),
     p = PG[k],
@@ -114,7 +117,19 @@ function shell() {
   paginate();
   slideN();
   // pindah halaman = gulir ke atas. Gambar ulang setelah simpan data tidak boleh melompat.
-  if (pindah) window.scrollTo(0, 0);
+  const tujuan = tujuanTabel && document.getElementById(tujuanTabel);
+  tujuanTabel = null;
+  if (tujuan) {
+    // tunggu tata letak selesai, lalu gulir ke tabel tujuan dan beri sorotan singkat
+    requestAnimationFrame(() => {
+      const y = tujuan.getBoundingClientRect().top + window.scrollY - (innerWidth < 992 ? 76 : 96);
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      tujuan.classList.remove('sorot-tujuan');
+      void tujuan.offsetWidth;
+      tujuan.classList.add('sorot-tujuan');
+      setTimeout(() => tujuan.classList.remove('sorot-tujuan'), 2200);
+    });
+  } else if (pindah) window.scrollTo(0, 0);
 }
 
 /** Bar menu bawah khusus HP (rail kaca disembunyikan di layar kecil). | param: k (menu aktif) | return: string HTML */
@@ -337,7 +352,11 @@ function route() {
   // tautan berfilter (mis. #laporan?lp=hari): terapkan filter, lalu bersihkan tanda tanya dari alamat
   const [hh, qs] = location.hash.slice(1).split('?');
   if (qs) {
-    terapkanFilter(Object.fromEntries(new URLSearchParams(qs)));
+    const par = Object.fromEntries(new URLSearchParams(qs));
+    // ke=<id kartu>: setelah pindah halaman, gulir & sorot tabel tujuan (bukan hanya ke atas halaman)
+    if (par.ke) tujuanTabel = par.ke;
+    delete par.ke;
+    terapkanFilter(par);
     history.replaceState(null, '', '#' + hh);
   }
   if (!me) {
