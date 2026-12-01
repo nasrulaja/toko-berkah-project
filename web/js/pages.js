@@ -543,9 +543,15 @@ export function dashboard() {
       ['Hari terbaik', hariBaik && hariBaik.sales ? hariBaik.d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) : '-']
     ];
 
+  /* --- Rincian item sesuai rentang grafik (7/14/30 hari), tanpa transaksi gagal --- */
+  const kunciHari = new Set(days.map((x) => x.k)),
+    idRentang = new Set(db.transaksi.filter((t) => sah(t) && kunciHari.has(dk(t.waktu))).map((t) => t.id)),
+    detailRentang = db.detail.filter((d) => idRentang.has(d.transaksi_id)),
+    labelRentang = `<small class="note">${range} hari terakhir</small>`;
+
   /* --- Donat kategori --- */
   const byKat = {};
-  db.detail.forEach((d) => {
+  detailRentang.forEach((d) => {
     const n = kat(prod(d.produk_id)?.kategori_id)?.nama || 'Tanpa kategori';
     byKat[n] = (byKat[n] || 0) + d.subtotal;
   });
@@ -558,7 +564,7 @@ export function dashboard() {
 
   /* --- Produk terlaris --- */
   const tp = {};
-  db.detail.forEach((d) => {
+  detailRentang.forEach((d) => {
     const o = (tp[d.produk_id] ||= { nama: d.nama_produk, id: d.produk_id, q: 0, v: 0 });
     o.q += d.jumlah;
     o.v += d.subtotal;
@@ -656,7 +662,7 @@ export function dashboard() {
   <div class="dgrid">
     <div class="card"><div class="ch"><h4>Penjualan &amp; Laba</h4><div class="chips" role="group" aria-label="Rentang waktu">${[7, 14, 30].map((r) => `<button type="button" data-r="${r}" class="${r === range ? 'on' : ''}">${r}H</button>`).join('')}</div><a href="#laporan" class="btn sm">Selengkapnya</a></div>
       <div class="cb"><div class="lgd"><span><i class="dot s1"></i>Penjualan <b>${rp(rSales)}</b></span><span><i class="dot s2"></i>Laba kotor <b>${rp(rProfit)}</b></span></div><div class="chart-wrap">${chart}</div><div class="mini">${ringkasJual.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div></div></div>
-    <div class="card"><div class="ch"><h4>Penjualan per Kategori</h4><a href="#laporan" class="btn sm">Selengkapnya</a></div><div class="cb">${
+    <div class="card"><div class="ch"><h4>Penjualan per Kategori ${labelRentang}</h4><a href="#laporan" class="btn sm">Selengkapnya</a></div><div class="cb">${
       totKat
         ? `<div class="dn-wrap">${dn.svg}</div><ul class="lgl">${dn.legend}</ul>`
         : empty('Belum ada data', 'Grafik muncul setelah ada penjualan.')
@@ -664,7 +670,7 @@ export function dashboard() {
   </div>
 
   <div class="dgrid3">
-    <div class="card"><div class="ch"><h4>Produk Terlaris</h4><a href="#laporan" class="btn sm">Selengkapnya</a></div><div class="cb">${
+    <div class="card"><div class="ch"><h4>Produk Terlaris ${labelRentang}</h4><a href="#laporan" class="btn sm">Selengkapnya</a></div><div class="cb">${
       best
         .map(
           (x, i) =>
