@@ -133,13 +133,29 @@ function shell() {
 }
 
 /** Dua kartu kaca kecil di sudut kiri layar lebar (menghiasi ruang kosong di atas & bawah rail menu):
- *  atas = identitas toko, bawah = akun yang masuk + status koneksi + tombol keluar. CSS menyembunyikannya di layar sempit. */
+ *  atas = identitas toko, bawah = status sinkron data + pintasan Tambah stok. CSS menyembunyikannya di layar sempit. */
 function sudutKiri() {
-  const nama = me ? me.nama || 'Pengguna' : 'Pengguna',
-    peran = me && me.bisa_kelola_barang === false ? 'Kasir' : 'Pemilik',
-    online = navigator.onLine;
   return `<div class="gx-sudut gx-sudut-atas" aria-hidden="true"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><span class="sd-t"><b>Toko Berkah</b><small>Sistem manajemen barang</small></span></div>
-<div class="gx-sudut gx-sudut-bawah"><span class="sd-av" aria-hidden="true">${esc(nama.trim().charAt(0).toUpperCase() || '?')}</span><span class="sd-t"><b>${esc(nama)}</b><small>${peran}</small><small class="sd-st ${online ? 'on' : 'off'}"><i></i>${online ? 'Terhubung' : 'Tanpa internet'}</small></span><button type="button" class="sd-out" data-act="logout" aria-label="Keluar" title="Keluar">${ico('out')}</button></div>`;
+<div class="gx-sudut gx-sudut-bawah"><span class="sd-av sd-ok" aria-hidden="true">${ico('clock')}</span><span class="sd-t"><b class="sd-sb">${statusSinkron().judul}</b><small class="sd-sj">${statusSinkron().ket}</small></span><a class="sd-out" href="#barang-masuk" aria-label="Tambah stok" title="Tambah stok">${ico('in')}</a></div>`;
+}
+
+/* Status sinkron data (kartu kiri bawah): waktu pengambilan data terakhir yang berhasil. */
+let sinkronTerakhir = new Date(),
+  sinkronGagal = false;
+function statusSinkron() {
+  const jam = sinkronTerakhir.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+  return sinkronGagal || !navigator.onLine
+    ? { judul: 'Tanpa internet', ket: 'Data terakhir ' + jam, off: true }
+    : { judul: 'Tersinkron', ket: 'Terakhir ' + jam, off: false };
+}
+/** Perbarui teks kartu status tanpa menggambar ulang halaman. */
+function perbaruiSinkron() {
+  const k = document.querySelector('.gx-sudut-bawah');
+  if (!k) return;
+  const st = statusSinkron();
+  k.querySelector('.sd-sb').textContent = st.judul;
+  k.querySelector('.sd-sj').textContent = st.ket;
+  k.querySelector('.sd-av').classList.toggle('sd-off', st.off);
 }
 
 /** Bar menu bawah khusus HP (rail kaca disembunyikan di layar kecil). | param: k (menu aktif) | return: string HTML */
@@ -614,6 +630,9 @@ async function segarkan(paksa = false) {
   sedangSegarkan = true;
   try {
     const d = await load();
+    sinkronTerakhir = new Date();
+    sinkronGagal = false;
+    perbaruiSinkron();
     const baru = sidik(d);
     if (paksa || baru !== sidikKini) {
       sidikKini = baru;
@@ -629,7 +648,9 @@ async function segarkan(paksa = false) {
       window.scrollTo(0, posisi);
     }
   } catch (e) {
-    /* offline / server sibuk: diamkan, percobaan berikutnya menyusul */
+    /* offline / server sibuk: tandai di kartu status, percobaan berikutnya menyusul */
+    sinkronGagal = true;
+    perbaruiSinkron();
   } finally {
     sedangSegarkan = false;
   }
