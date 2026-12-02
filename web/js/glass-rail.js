@@ -183,9 +183,20 @@
         scY = 1 - Math.min(Math.abs(p) / DETACH, 1) * CONFIG.SCALE_Y * (Math.abs(p) > 0 ? 1 : 0);
       /* posisi & tinggi penanda mengikuti item pertama yang sebenarnya, supaya tetap lurus
          walau tinggi tombol "Sembunyikan"/font berubah (mis. font cadangan belum termuat) */
+      /* jarak antar item bisa berubah (rail dipadatkan di layar pendek): ukur ulang SLOT dari posisi nyata */
+      if (items.length > 1) {
+        var d = items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().top;
+        if (d > 0 && Math.abs(d - SLOT) > 0.05) {
+          var idx = Math.round(pos.t / SLOT);
+          SLOT = d;
+          MAX = (COUNT - 1) * SLOT;
+          pos.x = pos.t = idx * SLOT;
+        }
+      }
       if (items[0]) {
-        ind.style.top = items[0].offsetTop + 'px';
-        ind.style.height = items[0].offsetHeight + 'px';
+        var rr = rail.getBoundingClientRect(), ir = items[0].getBoundingClientRect();
+        ind.style.top = ir.top - rr.top - rail.clientTop + 'px';
+        ind.style.height = ir.height + 'px';
       }
       ind.style.transform =
         'translate(0,' + pos.x + 'px) translateX(' + p + 'px) scale(' + scX.toFixed(3) + ',' + scY.toFixed(3) + ')';
