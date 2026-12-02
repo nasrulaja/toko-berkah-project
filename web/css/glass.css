@@ -615,6 +615,6 @@ html[data-theme='dark'] .top {
 }
 /* Tinggi layar pendek (laptop 768p): rail (~566px) digeser ke bawah agar kartu atas muat; kartu bawah
    hanya bila masih ada ruang; di bawah itu kedua kartu disembunyikan supaya tidak menimpa menu. */
-@media (min-width: 992px) and (min-height: 646px) { .gx-rail { top: max(50%, 349px); } }
-@media (min-width: 992px) and (max-height: 731px) { .gx-sudut-bawah { display: none; } }
-@media (min-width: 992px) and (max-height: 645px) { .gx-sudut { display: none; } }
+@media (min-width: 992px) and (min-height: 666px) { .gx-rail { top: max(50%, 369px); } }
+@media (min-width: 992px) and (max-height: 744px) { .gx-sudut-bawah { display: none; } }
+@media (min-width: 992px) and (max-height: 665px) { .gx-sudut { display: none; } }
