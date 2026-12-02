@@ -607,6 +607,11 @@ html[data-theme='dark'] .top {
   .gx-sudut .sd-st i { width: 7px; height: 7px; border-radius: 50%; background: #3eb780; box-shadow: 0 0 0 3px rgba(62, 183, 128, 0.2); }
   .gx-sudut .sd-st.off i { background: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.18); }
   .gx-sudut .sd-out { flex: none; margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--mt, #6b7a90); background: transparent; transition: background 0.15s, color 0.15s; }
+  .gx-sudut a.sd-out { text-decoration: none; color: #1b8fe0; background: rgba(27, 143, 224, 0.12); }
+  .gx-sudut a.sd-out:hover { background: rgba(27, 143, 224, 0.22); color: #1b8fe0; }
+  .gx-sudut .sd-av svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .gx-sudut .sd-av.sd-ok { background: linear-gradient(160deg, #5fd6a0, #2fa56f); box-shadow: 0 6px 14px rgba(47, 165, 111, 0.3); }
+  .gx-sudut .sd-av.sd-off { background: linear-gradient(160deg, #ff8a8d, #e5484d); box-shadow: 0 6px 14px rgba(229, 72, 77, 0.3); }
   .gx-sudut .sd-out:hover { background: rgba(229, 72, 77, 0.12); color: #e5484d; }
   .gx-sudut .sd-out svg { width: 18px; height: 18px; }
   /* rail ciut (hanya ikon): kartu jadi bulat kecil, teks disembunyikan */
