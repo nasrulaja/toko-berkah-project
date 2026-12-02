@@ -595,7 +595,7 @@ html[data-theme='dark'] .top {
     transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), padding 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     overflow: hidden; white-space: nowrap;
   }
-  .gx-sudut-atas { top: 14px; }
+  .gx-sudut-atas { top: 12px; height: 60px; } /* sejajar persis dengan bar atas (header) */
   .gx-sudut-bawah { bottom: 14px; }
   .gx-sudut .lgi { flex: none; width: 34px; height: 34px; display: grid; place-items: center; }
   .gx-sudut .lgi img { width: 100%; height: 100%; object-fit: contain; }
