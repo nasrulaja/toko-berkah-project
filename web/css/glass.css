@@ -576,3 +576,41 @@ html[data-theme='dark'] .top {
   line-height: 18px;
   text-align: center;
 }
+
+
+/* ==========================================================================
+   SUDUT KIRI: kartu identitas toko (atas) & akun (bawah) — mengisi ruang kosong
+   di sekitar rail menu. Hanya di layar lebar; lebar mengikuti rail (terbuka/ciut).
+   ========================================================================== */
+.gx-sudut { display: none; }
+@media (min-width: 992px) {
+  .gx-sudut {
+    display: flex; align-items: center; gap: 10px;
+    position: fixed; left: 14px; z-index: 29; box-sizing: border-box;
+    width: 208px; padding: 9px 12px; border-radius: 20px;
+    background: color-mix(in srgb, var(--card, #fff) 52%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(165%); backdrop-filter: blur(16px) saturate(165%);
+    border: 1px solid color-mix(in srgb, var(--hd, #092c4c) 13%, transparent);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 14px 36px rgba(9, 44, 76, 0.14);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), padding 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden; white-space: nowrap;
+  }
+  .gx-sudut-atas { top: 14px; }
+  .gx-sudut-bawah { bottom: 14px; }
+  .gx-sudut .lgi { flex: none; width: 34px; height: 34px; display: grid; place-items: center; }
+  .gx-sudut .lgi img { width: 100%; height: 100%; object-fit: contain; }
+  .gx-sudut .sd-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .gx-sudut .sd-t b { font-size: 13.5px; color: var(--hd, #092c4c); overflow: hidden; text-overflow: ellipsis; }
+  .gx-sudut .sd-t small { font-size: 11px; color: var(--mt, #6b7a90); overflow: hidden; text-overflow: ellipsis; }
+  .gx-sudut .sd-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff; background: linear-gradient(160deg, #4cc3ff, #1b8fe0); box-shadow: 0 6px 14px rgba(27, 143, 224, 0.3); }
+  .gx-sudut .sd-st { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; font-weight: 700; }
+  .gx-sudut .sd-st i { width: 7px; height: 7px; border-radius: 50%; background: #3eb780; box-shadow: 0 0 0 3px rgba(62, 183, 128, 0.2); }
+  .gx-sudut .sd-st.off i { background: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.18); }
+  .gx-sudut .sd-out { flex: none; margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--mt, #6b7a90); background: transparent; transition: background 0.15s, color 0.15s; }
+  .gx-sudut .sd-out:hover { background: rgba(229, 72, 77, 0.12); color: #e5484d; }
+  .gx-sudut .sd-out svg { width: 18px; height: 18px; }
+  /* rail ciut (hanya ikon): kartu jadi bulat kecil, teks disembunyikan */
+  html:not(.gx-rail-expanded) .gx-sudut { width: 64px; padding: 9px 15px; border-radius: 999px; }
+  html:not(.gx-rail-expanded) .gx-sudut .sd-t, html:not(.gx-rail-expanded) .gx-sudut .sd-out { display: none; }
+}
+@media (min-width: 992px) and (max-height: 720px) { .gx-sudut { display: none; } }
