@@ -113,7 +113,7 @@
         android:layout_width="320dp"
         android:layout_height="224dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="96dp"
+        android:layout_marginTop="353dp"
         android:background="@drawable/bg_viewfinder">
 
         <!-- Sudut L -->
@@ -163,14 +163,6 @@
                 android:contentDescription="@null"
                 android:src="@drawable/ic_focus_dot" />
         </LinearLayout>
-
-        <!-- Garis scan bergerak -->
-        <View
-            android:id="@+id/scanLine"
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:layout_gravity="center_horizontal"
-            android:background="@drawable/bg_scan_line" />
     </FrameLayout>
 
     <!-- ===== Badge prompt ===== -->
@@ -179,7 +171,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="336dp"
+        android:layout_marginTop="593dp"
         android:background="@drawable/bg_prompt_badge"
         android:gravity="center"
         android:orientation="horizontal"

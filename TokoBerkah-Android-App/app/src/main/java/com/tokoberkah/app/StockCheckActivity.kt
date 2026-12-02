@@ -87,7 +87,9 @@ class StockCheckActivity : AppCompatActivity() {
                 val next = if (tag in selectedTags) selectedTags - tag else selectedTags + tag
                 selectedTags = Categories.ALL.filter { it in next }
                 render()
-            }
+            },
+            // Ketuk kartu (area kosong) -> layar detail produk (revisi guru)
+            onCardClick = { openProductDetail(it) }
         )
         binding.rvProducts.adapter = stockAdapter
 
@@ -280,6 +282,30 @@ class StockCheckActivity : AppCompatActivity() {
                 }
             )
         }
+    }
+
+    /** Tampilkan dialog detail produk (revisi guru) — baca-saja. */
+    private fun openProductDetail(product: Product) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_produk_detail, null)
+        dialogView.findViewById<TextView>(R.id.tvName).text = product.name
+        dialogView.findViewById<TextView>(R.id.tvEan).text = product.ean
+        dialogView.findViewById<TextView>(R.id.tvPrice).text = "Rp " +
+            java.text.NumberFormat.getIntegerInstance(java.util.Locale("id", "ID"))
+                .format(product.price)
+        dialogView.findViewById<TextView>(R.id.tvStockNumber).text =
+            product.totalStock.toString()
+        // dus = turunan tampilan dari BUAH (aturan aplikasi)
+        dialogView.findViewById<TextView>(R.id.tvStockApprox).text =
+            "≈ ${product.totalStock / product.unitsPerBox} dus (isi ${product.unitsPerBox} Buah)"
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+        dialog.show()
+        dialog.window?.setLayout(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
 
     /** Buka halaman Barang Masuk dengan produk ini terisi otomatis. */

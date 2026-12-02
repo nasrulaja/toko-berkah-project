@@ -25,7 +25,8 @@ class StockListAdapter(
     private val onRestockToggle: () -> Unit,
     private val onFilterClick: () -> Unit,
     private val onProductAction: (Product) -> Unit,
-    private val onTagClick: (String) -> Unit
+    private val onTagClick: (String) -> Unit,
+    private val onCardClick: (Product) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     /** Isi baris header — teks hitungan/label diisi ulang tiap render. */
@@ -106,6 +107,15 @@ class StockListAdapter(
         private val lastIncomingText: TextView = view.findViewById(R.id.lastIncomingText)
         private val btnRestok: TextView = view.findViewById(R.id.btnRestok)
         private val btnAdd: LinearLayout = view.findViewById(R.id.btnAdd)
+
+        init {
+            // Ketuk kartu (area kosong) -> layar detail produk.
+            // Anak yang clickable (+/Restok/tag) tetap memakan ketukannya sendiri.
+            view.findViewById<View>(R.id.cardRoot).setOnClickListener {
+                val pos = adapterPosition
+                if (pos != RecyclerView.NO_POSITION) onCardClick(products[pos - 1])
+            }
+        }
 
         fun bind(p: Product) {
             name.text = p.name

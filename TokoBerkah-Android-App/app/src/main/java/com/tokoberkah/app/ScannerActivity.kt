@@ -13,7 +13,6 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.text.Editable
 import android.view.View
-import android.view.animation.LinearInterpolator
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,8 +95,6 @@ class ScannerActivity : AppCompatActivity() {
         } else {
             showPermissionOverlay(true)
         }
-
-        startScanLineAnimation()
     }
 
     private fun setupResultsList() {
@@ -359,22 +356,6 @@ class ScannerActivity : AppCompatActivity() {
         } else {
             vibrator.vibrate(60)
         }
-    }
-
-    private fun startScanLineAnimation() {
-        binding.scanLine.animate()
-            .translationY(100f)
-            .setDuration(1200)
-            .setInterpolator(LinearInterpolator())
-            .withEndAction {
-                binding.scanLine.animate()
-                    .translationY(0f)
-                    .setDuration(1200)
-                    .setInterpolator(LinearInterpolator())
-                    .withEndAction { startScanLineAnimation() }
-                    .start()
-            }
-            .start()
     }
 
     // ===================== Navigasi =====================
