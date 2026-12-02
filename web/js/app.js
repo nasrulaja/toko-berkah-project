@@ -133,10 +133,10 @@ function shell() {
 }
 
 /** Dua kartu kaca kecil di sudut kiri layar lebar (menghiasi ruang kosong di atas & bawah rail menu):
- *  atas = identitas toko, bawah = status sinkron data + pintasan Tambah stok. CSS menyembunyikannya di layar sempit. */
+ *  atas = identitas toko, bawah = status sinkron data. CSS menyembunyikannya di layar sempit. */
 function sudutKiri() {
   return `<div class="gx-sudut gx-sudut-atas" aria-hidden="true"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><span class="sd-t"><b>Toko Berkah</b><small>Sistem manajemen barang</small></span></div>
-<div class="gx-sudut gx-sudut-bawah"><span class="sd-av sd-ok" aria-hidden="true">${ico('clock')}</span><span class="sd-t"><b class="sd-sb">${statusSinkron().judul}</b><small class="sd-sj">${statusSinkron().ket}</small></span><a class="sd-out" href="#barang-masuk" aria-label="Tambah stok" title="Tambah stok">${ico('plus')}</a></div>`;
+<div class="gx-sudut gx-sudut-bawah"><span class="sd-av sd-ok" aria-hidden="true">${ico('clock')}</span><span class="sd-t"><b class="sd-sb">${statusSinkron().judul}</b><small class="sd-sj">${statusSinkron().ket}</small></span></div>`;
 }
 
 /* Status sinkron data (kartu kiri bawah): waktu pengambilan data terakhir yang berhasil. */
