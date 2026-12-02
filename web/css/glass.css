@@ -616,8 +616,9 @@ html[data-theme='dark'] .top {
 /* Tinggi layar pendek (laptop / layar zoom 125-150%): menu rail dipadatkan (item 52px -> 42px) dan kartu
    bawah selalu tampil (bulat saat rail ciut) supaya tidak ada yang hilang. Di bawah 620px kartu disembunyikan. */
 @media (min-width: 992px) and (min-height: 620px) and (max-height: 744px) {
-  .gx-rail { top: 50%; }
-  .gx-rail-item, .gx-rail-ind { height: 42px; }
+  /* rail diregangkan mengisi ruang di antara kartu atas & bawah (jarak sama), item membagi tinggi rata */
+  .gx-rail { top: calc(50% - 5px); height: calc(100vh - 190px); }
+  .gx-rail-item { height: auto; flex: 1 1 0; min-height: 0; max-height: 54px; }
   .gx-sudut { padding-top: 6px; padding-bottom: 6px; }
 }
 @media (min-width: 992px) and (min-height: 745px) { .gx-rail { top: max(50%, 369px); } }
