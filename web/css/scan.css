@@ -53,3 +53,9 @@ body.scn-on { overflow: hidden; }
 @keyframes sorot-tujuan { 0%, 55% { box-shadow: 0 0 0 3px rgba(53, 182, 255, 0.75), 0 12px 34px rgba(53, 182, 255, 0.28); } 100% { box-shadow: 0 0 0 0 rgba(53, 182, 255, 0); } }
 .sorot-tujuan { animation: sorot-tujuan 2.2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .sorot-tujuan { animation: none; box-shadow: 0 0 0 3px rgba(53, 182, 255, 0.6); } }
+
+/* judul kartu + label periode ("7 hari terakhir"): satu baris, tombol Selengkapnya tetap di kanan */
+.card > .ch { flex-wrap: nowrap; gap: 10px; }
+.card > .ch > h4 { min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+.card > .ch > h4 .note { margin: 0; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.card > .ch > .btn { flex: none; white-space: nowrap; }

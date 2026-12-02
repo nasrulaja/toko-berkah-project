@@ -112,7 +112,7 @@ function shell() {
   $('#app').innerHTML =
     `<aside class="side" id="sd"><div class="logo"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><span class="nm">Toko Berkah</span><button class="sbt" data-act="collapse" aria-label="Ciutkan atau lebarkan menu">${ico('menu')}</button></div>${NAV.map(([g, it]) => `<div class="grp">${g}</div>` + it.map(([id, ic, l]) => `<a class="nav ${id === navK ? 'on' : ''}" href="#${id}" title="${l}">${ico(ic)}<span class="ln">${l}</span>${id === 'notifikasi' && notifUnread() ? `<span class="b r" style="margin-left:auto">${notifUnread() > 99 ? '99+' : notifUnread()}</span>` : ''}${id === 'stok-menipis' && db.produk.filter((p) => p.stok <= p.stok_minimum).length ? `<span class="b r" style="margin-left:auto">${db.produk.filter((p) => p.stok <= p.stok_minimum).length}</span>` : ''}</a>`).join('')).join('')}</aside>
 <div class="main"><header class="top"><span class="brand"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><b>${p.t}</b></span><span class="tdate">${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span><span class="sp"></span><a class="ic bell" href="#notifikasi" title="Notifikasi" aria-label="Notifikasi">${ico('bell')}${notifUnread() ? `<em>${notifUnread() > 99 ? '99+' : notifUnread()}</em>` : ''}</a><button class="ic" data-act="logout" aria-label="Keluar" title="Keluar">${ico('out')}</button></header>
-<main class="pg"><div class="ph"><div><h2>${p.t}</h2><p>${p.s}</p></div><div>${p.act || ''}</div></div>${p.html()}</main></div>${bottomNav(navK)}`;
+<main class="pg"><div class="ph"><div><h2>${p.t}</h2><p>${p.s}</p></div><div>${p.act || ''}</div></div>${p.html()}</main></div>${bottomNav(navK)}${sudutKiri()}`;
   labelTables();
   paginate();
   slideN();
@@ -130,6 +130,16 @@ function shell() {
       setTimeout(() => tujuan.classList.remove('sorot-tujuan'), 2200);
     });
   } else if (pindah) window.scrollTo(0, 0);
+}
+
+/** Dua kartu kaca kecil di sudut kiri layar lebar (menghiasi ruang kosong di atas & bawah rail menu):
+ *  atas = identitas toko, bawah = akun yang masuk + status koneksi + tombol keluar. CSS menyembunyikannya di layar sempit. */
+function sudutKiri() {
+  const nama = me ? me.nama || 'Pengguna' : 'Pengguna',
+    peran = me && me.bisa_kelola_barang === false ? 'Kasir' : 'Pemilik',
+    online = navigator.onLine;
+  return `<div class="gx-sudut gx-sudut-atas" aria-hidden="true"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><span class="sd-t"><b>Toko Berkah</b><small>Sistem manajemen barang</small></span></div>
+<div class="gx-sudut gx-sudut-bawah"><span class="sd-av" aria-hidden="true">${esc(nama.trim().charAt(0).toUpperCase() || '?')}</span><span class="sd-t"><b>${esc(nama)}</b><small>${peran}</small><small class="sd-st ${online ? 'on' : 'off'}"><i></i>${online ? 'Terhubung' : 'Tanpa internet'}</small></span><button type="button" class="sd-out" data-act="logout" aria-label="Keluar" title="Keluar">${ico('out')}</button></div>`;
 }
 
 /** Bar menu bawah khusus HP (rail kaca disembunyikan di layar kecil). | param: k (menu aktif) | return: string HTML */
