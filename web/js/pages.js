@@ -626,11 +626,11 @@ export function dashboard() {
   const first = L[0],
     jam = new Date().getHours(),
     sapa = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
-  // ringkasan jam/hari tersibuk (semua data) untuk mengisi kartu Jam Tersibuk
+  // ringkasan jam/hari tersibuk (ikut rentang 7/14/30 hari) untuk mengisi kartu Jam Tersibuk
   const cJam = {},
     cHari = {},
     tglSet = new Set(),
-    trxSah = db.transaksi.filter(sah);
+    trxSah = db.transaksi.filter((t) => sah(t) && kunciHari.has(dk(t.waktu)));
   trxSah.forEach((t) => {
     const d = new Date(t.waktu),
       h = d.getHours();
@@ -647,7 +647,7 @@ export function dashboard() {
     ringkasJam = [
       ['Jam tersibuk', tj ? String(tj[0]).padStart(2, '0') + '.00' : '-'],
       ['Hari tersibuk', th ? nmHari[th[0]] : '-'],
-      ['Rata-rata / hari', tglSet.size ? (trxSah.length / tglSet.size).toFixed(1).replace('.', ',') + '<i>transaksi</i>' : '-', 'Jumlah transaksi dibagi jumlah hari yang ada transaksinya (semua data). Hari tanpa transaksi tidak dihitung, jadi bisa lebih tinggi dari rata-rata per hari kalender.']
+      ['Rata-rata / hari', tglSet.size ? (trxSah.length / tglSet.size).toFixed(1).replace('.', ',') + '<i>transaksi</i>' : '-', `Jumlah transaksi dibagi jumlah hari yang ada transaksinya (${range} hari terakhir). Hari tanpa transaksi tidak dihitung, jadi bisa lebih tinggi dari rata-rata per hari kalender.`]
     ];
   // kartu stok: bila tidak ada yang menipis, tampilkan 5 produk dengan stok paling sedikit
   const sedikit = L.length ? L : [...db.produk].sort((a, b) => a.stok / Math.max(a.stok_minimum, 1) - b.stok / Math.max(b.stok_minimum, 1)).slice(0, 5);
@@ -688,7 +688,7 @@ export function dashboard() {
         })
         .join('') || empty('Belum ada produk', 'Tambahkan produk lebih dulu.')
     }</div></div>
-    <div class="card"><div class="ch"><h4>Jam Tersibuk</h4><a href="#laporan?ke=t-jam" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam (semua data).</p><div class="mini">${ringkasJam.map(([l, v, h]) => `<div><span>${l}${h ? tip(h) : ''}</span><b>${v}</b></div>`).join('')}</div>${top3Jam.map(([h, c]) => `<div class="tp" style="margin-top:12px"><span class="rk">${String(h).padStart(2, '0')}</span><div class="tp-b"><div class="tp-h"><b>Pukul ${String(h).padStart(2, '0')}.00</b><span>${c} transaksi</span></div><div class="bar"><i style="width:${Math.round((c / maxJam) * 100)}%"></i></div></div></div>`).join('')}</div></div>
+    <div class="card"><div class="ch"><h4>Jam Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam.</p><div class="mini">${ringkasJam.map(([l, v, h]) => `<div><span>${l}${h ? tip(h) : ''}</span><b>${v}</b></div>`).join('')}</div>${top3Jam.map(([h, c]) => `<div class="tp" style="margin-top:12px"><span class="rk">${String(h).padStart(2, '0')}</span><div class="tp-b"><div class="tp-h"><b>Pukul ${String(h).padStart(2, '0')}.00</b><span>${c} transaksi</span></div><div class="bar"><i style="width:${Math.round((c / maxJam) * 100)}%"></i></div></div></div>`).join('')}</div></div>
   </div>
 
   <div class="card"><div class="ch"><h4>Transaksi Terbaru</h4><a href="#transaksi?ke=t-riwayat" class="btn sm">Selengkapnya</a></div><div class="tw"><table data-size="99"><tr><th>No</th><th>Kode</th><th>Waktu</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th></tr>${
