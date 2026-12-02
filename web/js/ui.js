@@ -52,6 +52,7 @@ export const IC = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   recv: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6',
+  plus: 'M12 5v14M5 12h14',
   out: 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
   menu: 'M3 6h18M3 12h18M3 18h18',
   bell: 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0',
