@@ -57,6 +57,6 @@ Kode sumbernya ada di root repo (`index.html`, `js/`, `css/`).
 
 - Folder ini hanya berisi **hasil build**. Kode sumber ada di
   [`Toko-Berkah-Dekstop/`](../Toko-Berkah-Dekstop/),
-  [`TokoBerkah-Android-Owner/`](../TokoBerkah-Android-Owner/), dan root repo.
+  [`TokoBerkah-Android-App/`](../TokoBerkah-Android-App/), dan root repo.
 - Setelah mengubah kode, build ulang lalu ganti file di sini (lihat README proyek masing-masing).
 - APK release belum ditandatangani — jangan dipakai untuk distribusi publik.

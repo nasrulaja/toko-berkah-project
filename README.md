@@ -1,12 +1,10 @@
 # Toko Berkah — Sistem Stok & Transaksi
 
-Repositori ini berisi **dua versi aplikasi Toko Berkah** dalam satu tempat:
-versi **Web** (prototipe stok & transaksi) dan versi **Desktop** (aplikasi kasir
-native Windows).
-
-Untuk versi **Mobile/Android**, **kode sumbernya sudah tidak ada di repositori ini**.
-Yang tersisa hanyalah **APK siap pasang** di [`demo/android/`](demo/android/) — lihat
-[bagian Mobile](#-versi-mobile-android-apk).
+Repositori ini berisi **tiga versi aplikasi Toko Berkah** dalam satu tempat:
+versi **Web** (prototipe stok & transaksi), versi **Desktop** (aplikasi kasir
+native Windows), dan versi **Mobile/Android** — kode ketiganya ada di repo ini.
+APK jadi juga tersedia di [`demo/android/`](demo/android/) — lihat
+[bagian Mobile](#-versi-mobile-android).
 
 ## 📦 Daftar Platform
 
@@ -14,7 +12,7 @@ Yang tersisa hanyalah **APK siap pasang** di [`demo/android/`](demo/android/) �
 |---|---|---|---|
 | **Web** | ✅ Tersedia | HTML + CSS + JS (ES Module, `localStorage`) | root repo (`index.html`, `js/`, `css/`) |
 | **Desktop** | ✅ Tersedia | C# WinForms (.NET 8) + SQLite | folder `Toko-Berkah-Dekstop/` |
-| **Mobile (Android)** | ⚠️ APK saja — kode sumber dihapus | Kotlin + Jetpack Compose + Supabase *(kode tidak lagi di repo)* | APK di `demo/android/` |
+| **Mobile (Android)** | ✅ Tersedia | Kotlin + XML (Android Views), offline data dummy | folder `TokoBerkah-Android-App/` |
 
 **Semua paket siap pakai ada di satu tempat: [`demo/`](demo/) — APK Android, aplikasi Desktop (zip & folder), lengkap dengan petunjuk pasang.**
 
@@ -124,54 +122,48 @@ tidak ada di PRD; riwayat transaksi tetap ditampilkan sebagai data historis.
 - Tidak ada build process — cukup jalankan server statis
 
 ---
-## 📱 Versi Mobile (Android) — APK
+## 📱 Versi Mobile (Android)
 
-> ⚠️ **Kode sumber aplikasi Android (`TokoBerkah-Android-Owner/`) sudah dihapus dari
-> repositori ini.** Yang tersisa hanya berkas APK jadi di [`demo/android/`](demo/android/),
-> sehingga APK tetap bisa dipasang dan dicoba, tetapi **tidak bisa lagi di-build** dari repo ini.
+Aplikasi Android **khusus pemilik toko** — mengelola harga, stok, dan barang
+masuk langsung dari HP. **Kode sumber ada di repo ini:** folder
+[`TokoBerkah-Android-App/`](TokoBerkah-Android-App/) (Kotlin + XML / Android Views).
 
-Aplikasi Android **native untuk pemilik toko** — mengelola harga, stok, dan barang masuk
-langsung dari HP, terhubung ke **backend Supabase**. Fitur yang tertanam di APK:
+> ♻️ **Offline penuh** — versi ini berjalan **tanpa jaringan** memakai data dummy
+> internal. Basis data (Supabase) belum tersedia, jadi aplikasi tidak melakukan
+> panggilan jaringan apa pun. Data kembali ke kondisi awal saat aplikasi ditutup.
 
-- **Login Pemilik** — validasi email & sandi, loading, pesan galat, sesi terenkripsi
-- **Cek Harga** — pindai barcode + daftar produk (gambar, EAN, harga, stok, kategori, rak)
-- **Detail Produk & Ubah Harga** — harga jual kasir, indikator naik/turun otomatis, alasan wajib, konfirmasi
-- **Riwayat Harga** — tanggal • jam, harga sebelum ➜ baru, selisih, pemilik yang mengubah
-- **Cek Stok** — status hijau/oranye/merah, sisa stok total, rak depan & gudang, jumlah perlu restok
-- **Barang Masuk** — jumlah (-, +, +5/+10/+20/+50), harga beli, total nilai, estimasi stok
-- **Barcode Scanner** — CameraX + ML Kit (EAN-13/8, UPC-A/E, Code128, Code39, QR), senter, input manual
-- **Floating Warning** — notifikasi merah/oranye/hijau yang bisa ditutup
+Fitur:
 
-Teknologi yang dipakai saat APK ini dibuat: Kotlin · Jetpack Compose (Material 3) · MVVM ·
-Navigation Compose · Coroutines & Flow · Retrofit + OkHttp · Room · DataStore +
-EncryptedSharedPreferences · CameraX + ML Kit · Coil · Gradle Kotlin DSL · minSdk 24 / targetSdk 34.
+- **Login Pemilik** — form email & sandi terisi otomatis, cukup tekan **Masuk ke Toko**
+- **Cek Harga** — daftar produk (EAN, harga, sisa stok) + pindai barcode
+- **Cek Stok** — sisa stok per produk dalam satuan **Buah**, konversi dus
+  terhitung otomatis, filter tag/kategori, lencana stok per kartu
+- **Detail Produk** — ketuk kartu produk → popup berisi nama, EAN, harga, dan sisa stok
+- **Barang Masuk** — catat kedatangan barang (tombol langkah −/+), stok bertambah
+- **Barcode Scanner** — CameraX + ML Kit (EAN-13/8, UPC, Code128/39, QR), senter, input manual
 
 ### Login mobile
-- Surel: `kasir@gmail.com`
-- Kata sandi: `kasir123`
-- Form sudah terisi otomatis; cukup tekan **Masuk ke Toko**.
+- Surel: `pemilik@tokoberkah.com` — terisi otomatis
+- Kata sandi: terisi otomatis
+- Cukup tekan **Masuk ke Toko**.
 
-### APK siap pasang
+### Build dari source
+```bash
+cd TokoBerkah-Android-App
+.\gradlew.bat assembleDebug      # Windows
+./gradlew assembleDebug          # macOS/Linux
+```
+APK hasil build: `app/build/outputs/apk/debug/`.
 
-Semua APK ada di **[`demo/android/`](demo/android/)**.
+### Tangkapan layar
+Terbaru di [`docs/screenshots/`](docs/screenshots/) dengan prefiks `android-*`:
+Cek Stok, Cek Harga, Barang Masuk, Scanner, Login, dan popup Detail Produk
+(contoh lengkap di [`docs/DEMO-ANDROID.md`](docs/DEMO-ANDROID.md)).
 
-| Jenis | Arsitektur | APK | Ukuran |
-| --- | --- | --- | --- |
-| **Disarankan** (langsung bisa dipasang) | arm64-v8a | [`…-arm64-v8a-debug.apk`](demo/android/TokoBerkah-Owner-arm64-v8a-debug.apk) | 27 MB |
-| debug | armeabi-v7a | [`…-armeabi-v7a-debug.apk`](demo/android/TokoBerkah-Owner-armeabi-v7a-debug.apk) | 25 MB |
-| kecil, perlu ditandatangani | arm64-v8a | [`…-arm64-v8a-release-unsigned.apk`](demo/android/TokoBerkah-Owner-arm64-v8a-release-unsigned.apk) | **8.1 MB** |
-| kecil, perlu ditandatangani | armeabi-v7a | [`…-armeabi-v7a-release-unsigned.apk`](demo/android/TokoBerkah-Owner-armeabi-v7a-release-unsigned.apk) | **6.5 MB** |
-
-APK **debug** sudah bertanda tangan jadi bisa langsung dipasang. APK **release**
-jauh lebih kecil (R8 aktif) tetapi masih *unsigned* — tanda tangani dulu sebelum dipasang.
-
-### Build
-Kode sumber Android sudah tidak ada di repo, jadi `gradlew assembleDebug` **tidak bisa
-dijalankan lagi** dari sini. Untuk membangun ulang APK, siapkan project Android terpisah
-(Kotlin + Compose) dan gunakan APK di atas sebagai acuan perilaku.
-
-> Tangkapan layar & alur demo Android tetap tersedia di
-> [`docs/DEMO-ANDROID.md`](docs/DEMO-ANDROID.md).
+### APK lama di demo/
+APK di [`demo/android/`](demo/android/) adalah **build lama** (arsitektur
+Jetpack Compose + Supabase) yang tetap bisa dipasang untuk referensi, tetapi
+**tidak sama dengan kode sumber terkini** di repo ini.
 
 ---
 

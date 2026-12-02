@@ -62,14 +62,11 @@ sebelum bisa dipasang.
 
 ## Cara membuat ulang tangkapan layar di atas
 
-Gambar-gambar ini dihasilkan dari kode aplikasi, jadi selalu ikut terbarui saat
-tampilan diubah. Tidak perlu emulator:
+> ⚠️ Gambar `01`–`07` di atas berasal dari **build Android lama** (Jetpack
+> Compose) yang APK-nya ada di [`demo/android/`](../demo/android/).
 
-```bash
-cd TokoBerkah-Android-Owner
-./gradlew testDebugUnitTest --tests "*ScreenshotTest*"
-```
-
-Hasilnya ditulis ke folder `docs/screenshots/`.
-Proses ini sekaligus menguji bahwa setiap layar benar-benar bisa dirender
-tanpa error.
+Versi kode sumber terkini ada di
+[`TokoBerkah-Android-App/`](../TokoBerkah-Android-App/) (Kotlin + XML, offline
+data dummy). Tangkapan layar terbarunya tersimpan di folder ini dengan prefiks
+`android-*`: Cek Stok, Cek Harga, Barang Masuk, Scanner, Login, dan popup
+Detail Produk — diambil langsung dari aplikasi yang berjalan di perangkat.
