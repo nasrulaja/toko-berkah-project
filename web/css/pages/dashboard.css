@@ -72,9 +72,9 @@
   --kc: var(--c1);
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start; /* isi kartu rata atas supaya semua kartu sejajar */
   gap: 14px;
-  padding: 16px 18px;
+  padding: 18px;
   border-radius: 14px;
   background: var(--card);
   border: 1px solid var(--bd);
@@ -111,7 +111,12 @@
   min-width: 0;
   flex: 1;
   color: var(--tx);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column; /* "Selengkapnya" selalu menempel di dasar kartu */
 }
+.kpi-b .kpi-more { margin-top: auto; }
+.kpi-b .kpi-f { margin-bottom: 10px; }
 .kpi-l {
   font-size: 13px;
   /* inline-flex: label dan tanda tanya duduk sebaris, bukan turun ke bawah */
