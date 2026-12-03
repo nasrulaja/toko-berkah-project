@@ -474,6 +474,13 @@
     display: none;
   }
 }
+/* kartu sempit (laptop / rail terbuka): ikon & angka dikecilkan agar nilai uang tidak terpotong ke baris kedua */
+@container (max-width: 225px) {
+  .kpi-ic { width: 38px; height: 38px; border-radius: 12px; }
+  .kpi-ic svg { width: 19px; height: 19px; }
+  .kpi h3 { font-size: 19px; overflow-wrap: normal; white-space: nowrap; }
+  .kpi-f small { white-space: nowrap; }
+}
 .spark .spl {
   fill: none;
   stroke: currentColor;
