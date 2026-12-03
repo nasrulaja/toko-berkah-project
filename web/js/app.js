@@ -278,7 +278,7 @@ setShellRef(shell);
 
 /** Hasil pindai alat pemindai di luar kolom ketik: isi kolom kode batang/cari yang ada di layar, atau tampilkan produknya. */
 dengarScanner((kode) => {
-  const t = document.querySelector('#ov input[name=barcode]') || document.querySelector('#fcari') || document.querySelector('#mcari');
+  const t = document.querySelector('#ov input[name=barcode]:not([readonly])') || document.querySelector('#fcari') || document.querySelector('#mpcari');
   const p = db.produk.find((x) => String(x.barcode) === kode);
   if (t) {
     t.value = kode;
