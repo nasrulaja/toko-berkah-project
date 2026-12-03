@@ -62,3 +62,11 @@ body.scn-on { overflow: hidden; }
 .card > .ch > h4 { min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
 .card > .ch > h4 .note { margin: 0; white-space: nowrap; font-size: 12px; font-weight: 600; }
 .card > .ch > .btn { flex: none; white-space: nowrap; }
+
+/* Ikon "bisa dipindai" di dalam kolom yang menerima alat pemindai kode batang */
+.pindai-f, .pk { position: relative; }
+.pindai-f > input, .pk > input[type='search'] { padding-right: 42px; }
+.pindai-ik { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px; color: #1b8fe0; opacity: 0.85; cursor: help; }
+.pk > .pindai-ik { top: 22px; }
+.pindai-ik svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pindai-f > input[type='search']::-webkit-search-cancel-button, .pk > input[type='search']::-webkit-search-cancel-button { display: none; }

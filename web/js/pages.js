@@ -233,6 +233,9 @@ const tglId = (k) => new Date(k + 'T00:00:00').toLocaleDateString('id-ID', { wee
 /** Batas atas datepicker: hari ini (tidak perlu memilih tanggal masa depan). | param: - | return: string YYYY-MM-DD */
 const hariIniKunci = () => tglKunci(Date.now());
 
+/** Ikon kecil di dalam kolom yang bisa diisi alat pemindai kode batang. return: string HTML */
+const ikPindai = () => `<span class="pindai-ik" title="Bisa diisi dengan alat pemindai kode batang" aria-label="Bisa dipindai">${ico('scan')}</span>`;
+
 /** Combobox produk: satu kotak cari yang sekaligus jadi pemilih produk (menggantikan kotak cari + select terpisah).
  *  Daftar pilihan muncul di bawah kotak; cocok bila nama atau kode batang memuat kata kunci.
  *  Produk yang benar-benar terpilih disimpan di atribut data-pilih pada kotak.
@@ -241,7 +244,7 @@ const kotakProduk = (idAwalan, terpilih) => {
   const p = terpilih ? prod(terpilih) : null;
   return `<div class="pk" id="${idAwalan}-k" data-pilih="${p ? p.id : ''}">
     <input type="search" id="${idAwalan}cari" role="combobox" aria-expanded="false" aria-controls="${idAwalan}-l" aria-autocomplete="list"
-      placeholder="Cari nama atau kode batang…" autocomplete="off" value="${p ? esc(p.nama) : ''}">
+      placeholder="Cari nama atau kode batang…" autocomplete="off" value="${p ? esc(p.nama) : ''}">${ikPindai()}
     <div class="pk-l" id="${idAwalan}-l" role="listbox" hidden></div>
     <input type="hidden" id="${idAwalan}id" value="${p ? p.id : ''}">
   </div>`;
@@ -725,7 +728,7 @@ export function produk() {
         $('#fcount').textContent = q ? n + ' cocok' : '';
       };
   });
-  return `<div class="card" id="t-produk"><div class="ch"><h4>Daftar Produk (${fk ? list.length + ' dari ' + db.produk.length : db.produk.length}) <small id="fcount" class="note"></small></h4><div class="flt"><div class="scn"><input id="fcari" type="search" placeholder="Cari nama / kode batang…" aria-label="Cari produk" autocomplete="off"></div><select id="fkat" aria-label="Saring kategori"><option value="">Semua kategori</option>${db.kategori.map((k) => `<option value="${k.id}"${String(k.id) === fk ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select><button class="btn bp" data-act="addp">Tambah produk</button><button class="btn" data-act="addk">Tambah kategori</button></div></div>
+  return `<div class="card" id="t-produk"><div class="ch"><h4>Daftar Produk (${fk ? list.length + ' dari ' + db.produk.length : db.produk.length}) <small id="fcount" class="note"></small></h4><div class="flt"><div class="scn pindai-f"><input id="fcari" type="search" placeholder="Cari nama / kode batang…" aria-label="Cari produk" autocomplete="off">${ikPindai()}</div><select id="fkat" aria-label="Saring kategori"><option value="">Semua kategori</option>${db.kategori.map((k) => `<option value="${k.id}"${String(k.id) === fk ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select><button class="btn bp" data-act="addp">Tambah produk</button><button class="btn" data-act="addk">Tambah kategori</button></div></div>
   <div class="tw"><table data-size="5"><tr><th>No</th><th class="l">Produk</th><th class="l">Kategori</th><th class="l">Kode Batang</th><th class="r">Harga Jual</th><th class="r">Harga Beli</th><th class="r">Stok</th><th class="r">Stok Min</th><th class="r">Aksi</th></tr>
   ${
     list
@@ -1380,16 +1383,23 @@ export function pengaturan() {
       let t0 = 0,
         tl = 0,
         n = 0;
+      const tampil = (kode, cepat, rata) => {
+        const hasil = $('#ujihasil');
+        const pr = db.produk.find((x) => String(x.barcode) === kode);
+        hasil.innerHTML = `<b>${esc(kode)}</b> · ${kode.length} karakter · ${cepat ? `<span class="b g">Terbaca seperti alat pemindai${rata ? ` (${rata} ms/karakter)` : ''}</span>` : '<span class="b o">Seperti diketik manual</span>'}<br>${pr ? 'Produk: <b>' + esc(pr.nama) + '</b>' : 'Kode batang belum terdaftar di produk'}`;
+      };
+      /* pemindai yang menembak saat kolom ini TIDAK difokus: app.js memanggil kait ini */
+      window.onPindaiUji = (kode) => {
+        uji.value = '';
+        tampil(kode, true, 0);
+      };
       uji.onkeydown = (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           const kode = uji.value.trim();
-          const hasil = $('#ujihasil');
           if (!kode) return;
           const rata = n > 1 ? Math.round((tl - t0) / (n - 1)) : 0;
-          const cepat = n >= 4 && rata <= 45;
-          const pr = db.produk.find((x) => String(x.barcode) === kode);
-          hasil.innerHTML = `<b>${esc(kode)}</b> · ${kode.length} karakter · ${cepat ? `<span class="b g">Terbaca seperti alat pemindai (${rata} ms/karakter)</span>` : '<span class="b o">Seperti diketik manual</span>'}<br>${pr ? 'Produk: <b>' + esc(pr.nama) + '</b>' : 'Kode batang belum terdaftar di produk'}`;
+          tampil(kode, n >= 4 && rata <= 45, rata);
           uji.value = '';
           t0 = tl = n = 0;
           return;
@@ -1432,7 +1442,7 @@ export function pengaturan() {
   </div></div>
   <div class="card pg-kartu pg-lebar"><div class="ch"><h4>Alat Pemindai Kode Batang</h4></div><div class="cb">
     <p class="pg-p">Alat pemindai USB / Bluetooth bekerja seperti papan ketik dan bisa dipakai dari halaman mana pun. Coba alatnya di sini untuk memastikan terbaca dengan benar.</p>
-    <div class="fg"><label for="ujiscan">Uji alat pemindai</label><input id="ujiscan" autocomplete="off" placeholder="Klik kolom ini, lalu pindai kode batang…"></div>
+    <div class="fg"><label for="ujiscan">Uji alat pemindai</label><div class="pindai-f"><input id="ujiscan" autocomplete="off" placeholder="Pindai kode batang di sini…">${ikPindai()}</div></div>
     <p class="note" id="ujihasil" style="margin:0 0 12px">Belum ada hasil pindai.</p>
     <label class="sw-l" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="bunyi" style="width:auto"${bunyiAktif ? ' checked' : ''}> Bunyi "tit" saat kode batang berhasil terbaca</label>
   </div></div>
@@ -1462,7 +1472,7 @@ async function simpan(ok) {
    ========================================================================== */
 
 export function pform(p = {}) {
-  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan kode batang produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Kode Batang</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off"></div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div><div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label>${p.id ? `<input name="stok" value="${p.stok}" readonly tabindex="-1" class="ro" aria-describedby="stokcat">` : `<input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="0">`}</div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div>${p.id ? '<small id="stokcat" class="note" style="display:block;margin:-2px 0 12px">Stok saat ini tidak dapat diubah di sini. Ubah lewat menu Manajemen Stok (barang masuk, keluar, atau penyesuaian).</small>' : ''}<div class="fg"><label>Isi per kemasan (buah)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per kemasan. Stok di tabel tampil sebagai kemasan + buah.</small></div>`;
+  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan kode batang produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Kode Batang</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn pindai-f"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off">${ikPindai()}</div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div><div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label>${p.id ? `<input name="stok" value="${p.stok}" readonly tabindex="-1" class="ro" aria-describedby="stokcat">` : `<input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="0">`}</div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div>${p.id ? '<small id="stokcat" class="note" style="display:block;margin:-2px 0 12px">Stok saat ini tidak dapat diubah di sini. Ubah lewat menu Manajemen Stok (barang masuk, keluar, atau penyesuaian).</small>' : ''}<div class="fg"><label>Isi per kemasan (buah)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per kemasan. Stok di tabel tampil sebagai kemasan + buah.</small></div>`;
 }
 
 export function saveP(d, p) {
