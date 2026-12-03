@@ -1,0 +1,25 @@
+/* Halaman Pengaturan: kartu 2 kolom yang rapi untuk presentasi (1 kolom di layar sempit/HP). */
+.pg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.pg-grid > .pg-kartu { margin: 0; }
+.pg-grid > .pg-lebar { grid-column: 1 / -1; }
+.pg-p { margin: 0 0 14px; line-height: 1.6; color: var(--tx2, #4a5c73); }
+.pg-prof { display: flex; align-items: center; gap: 16px; }
+.pg-prof > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pg-prof b { font-size: 18px; }
+.pg-prof small { font-size: 13px; color: var(--tx2, #4a5c73); overflow-wrap: anywhere; }
+.pg-prof .b { align-self: flex-start; margin-top: 4px; }
+.pg-av { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #fff;
+  background: linear-gradient(160deg, #4fb7ff, #1b8fe0); box-shadow: 0 8px 18px rgba(27, 143, 224, 0.3); }
+.pg-stat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.pg-stat > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.8); }
+.pg-stat b { font-size: 22px; line-height: 1.2; }
+.pg-stat span { font-size: 12.5px; color: var(--tx2, #4a5c73); }
+.pg-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pg-sep { margin-left: 8px; font-size: 13px; color: var(--tx2, #4a5c73); }
+.pg-kartu .ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 900px) {
+  .pg-grid { grid-template-columns: minmax(0, 1fr); }
+  .pg-stat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-sep { margin-left: 0; width: 100%; }
+}
+.pg-prof b, .pg-stat b { color: #0b2a4a; }

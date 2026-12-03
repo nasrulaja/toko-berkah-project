@@ -234,14 +234,14 @@ const tglId = (k) => new Date(k + 'T00:00:00').toLocaleDateString('id-ID', { wee
 const hariIniKunci = () => tglKunci(Date.now());
 
 /** Combobox produk: satu kotak cari yang sekaligus jadi pemilih produk (menggantikan kotak cari + select terpisah).
- *  Daftar pilihan muncul di bawah kotak; cocok bila nama atau barcode memuat kata kunci.
+ *  Daftar pilihan muncul di bawah kotak; cocok bila nama atau kode batang memuat kata kunci.
  *  Produk yang benar-benar terpilih disimpan di atribut data-pilih pada kotak.
  *  param: idAwalan ('mp'), nilai terpilih | return: string HTML */
 const kotakProduk = (idAwalan, terpilih) => {
   const p = terpilih ? prod(terpilih) : null;
   return `<div class="pk" id="${idAwalan}-k" data-pilih="${p ? p.id : ''}">
     <input type="search" id="${idAwalan}cari" role="combobox" aria-expanded="false" aria-controls="${idAwalan}-l" aria-autocomplete="list"
-      placeholder="Cari nama atau barcode…" autocomplete="off" value="${p ? esc(p.nama) : ''}">
+      placeholder="Cari nama atau kode batang…" autocomplete="off" value="${p ? esc(p.nama) : ''}">
     <div class="pk-l" id="${idAwalan}-l" role="listbox" hidden></div>
     <input type="hidden" id="${idAwalan}id" value="${p ? p.id : ''}">
   </div>`;
@@ -404,10 +404,10 @@ const pasangTanggal = (idAwalan, simpan, batal, render) => {
 const prod = (id) => db.produk.find((x) => x.id == id);
 const kat = (id) => db.kategori.find((x) => x.id == id);
 const low = () => db.produk.filter((p) => p.stok <= p.stok_minimum);
-/** Tulis stok sebagai "N pack + M pcs" bila produk punya isi per pack > 1. | param: p (produk) | return: string */
+/** Tulis stok sebagai "N kemasan + M buah" bila produk punya isi per pack > 1. | param: p (produk) | return: string */
 const packTxt = (p) => {
   const i = p.isi_pack || 1;
-  return i > 1 ? `${Math.floor(p.stok / i)} pack + ${p.stok % i} pcs` : `${p.stok} pcs`;
+  return i > 1 ? `${Math.floor(p.stok / i)} kemasan + ${p.stok % i} buah` : `${p.stok} buah`;
 };
 const jb = {
   jual: ['r', 'Terjual'],
@@ -584,6 +584,7 @@ export function dashboard() {
     fmt: (v) => v + ' transaksi',
     yfmt: (v) => String(Math.round(v)),
     int: true,
+    every: 3, /* label jam tiap 3 jam agar tidak berdempetan */
     w: 300,
     h: 230,
     left: 24
@@ -724,8 +725,8 @@ export function produk() {
         $('#fcount').textContent = q ? n + ' cocok' : '';
       };
   });
-  return `<div class="card" id="t-produk"><div class="ch"><h4>Daftar Produk (${fk ? list.length + ' dari ' + db.produk.length : db.produk.length}) <small id="fcount" class="note"></small></h4><div class="flt"><div class="scn"><input id="fcari" type="search" placeholder="Cari nama / barcode…" aria-label="Cari produk" autocomplete="off"></div><select id="fkat" aria-label="Filter kategori"><option value="">Semua kategori</option>${db.kategori.map((k) => `<option value="${k.id}"${String(k.id) === fk ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select><button class="btn bp" data-act="addp">Tambah produk</button><button class="btn" data-act="addk">Tambah kategori</button></div></div>
-  <div class="tw"><table data-size="5"><tr><th>No</th><th class="l">Produk</th><th class="l">Kategori</th><th class="l">Barcode</th><th class="r">Harga Jual</th><th class="r">Harga Beli</th><th class="r">Stok</th><th class="r">Stok Min</th><th class="r">Aksi</th></tr>
+  return `<div class="card" id="t-produk"><div class="ch"><h4>Daftar Produk (${fk ? list.length + ' dari ' + db.produk.length : db.produk.length}) <small id="fcount" class="note"></small></h4><div class="flt"><div class="scn"><input id="fcari" type="search" placeholder="Cari nama / kode batang…" aria-label="Cari produk" autocomplete="off"></div><select id="fkat" aria-label="Saring kategori"><option value="">Semua kategori</option>${db.kategori.map((k) => `<option value="${k.id}"${String(k.id) === fk ? ' selected' : ''}>${esc(k.nama)}</option>`).join('')}</select><button class="btn bp" data-act="addp">Tambah produk</button><button class="btn" data-act="addk">Tambah kategori</button></div></div>
+  <div class="tw"><table data-size="5"><tr><th>No</th><th class="l">Produk</th><th class="l">Kategori</th><th class="l">Kode Batang</th><th class="r">Harga Jual</th><th class="r">Harga Beli</th><th class="r">Stok</th><th class="r">Stok Min</th><th class="r">Aksi</th></tr>
   ${
     list
       .map((p, i) => {
@@ -890,7 +891,7 @@ export function notifikasi() {
     ['stok', 'Stok'],
     ['tutup', 'Tutup buku']
   ];
-  return `<div class="card"><div class="ch"><h4>Semua Notifikasi (${list.length}) <small id="ncount" class="note"></small></h4><div class="nact"><div class="flt"><input id="ncari" type="search" placeholder="Cari notifikasi…" aria-label="Cari notifikasi" autocomplete="off"><select id="nf" aria-label="Filter jenis notifikasi">${opsi
+  return `<div class="card"><div class="ch"><h4>Semua Notifikasi (${list.length}) <small id="ncount" class="note"></small></h4><div class="nact"><div class="flt"><input id="ncari" type="search" placeholder="Cari notifikasi…" aria-label="Cari notifikasi" autocomplete="off"><select id="nf" aria-label="Saring jenis notifikasi">${opsi
     .map(([k, v]) => `<option value="${k}"${k === fk ? ' selected' : ''}>${esc(v)}</option>`)
     .join('')}</select></div><button class="btn" id="nread" ${
     ev.some((e) => baru(e)) ? '' : 'disabled'
@@ -910,7 +911,7 @@ export function notifikasi() {
           .join('')}</div>`
       : empty(
           fk === 'semua' ? 'Belum ada notifikasi' : 'Tidak ada notifikasi untuk filter ini',
-          fk === 'semua' ? 'Aktivitas toko akan muncul di sini.' : 'Coba pilih filter lain atau kata kunci yang berbeda.'
+          fk === 'semua' ? 'Aktivitas toko akan muncul di sini.' : 'Coba pilih penyaring lain atau kata kunci yang berbeda.'
         )
   }</div>`;
 }
@@ -919,15 +920,15 @@ export function notifikasi() {
 export function panduan() {
   const langkah = [
     ['grid', 'Lihat Beranda', 'Ringkasan toko hari ini: penjualan, laba, stok yang hampir habis, dan barang terlaris. Buka tiap hari untuk melihat kondisi toko.', '#dashboard'],
-    ['box', 'Isi data Produk', 'Daftarkan barang di Produk & Kategori: nama, harga jual, harga beli, stok, dan isi per pack bila dijual per dus/pack.', '#produk'],
-    ['scan', 'Scan Barcode', 'Sambungkan alat scanner USB / Bluetooth lalu tembak barcode dari halaman mana pun. Kode otomatis mengisi kolom barcode atau kolom Cari yang sedang tampil, atau menampilkan nama produk dan stoknya. Tombol Scan di samping kolom juga tersedia. Uji alatnya di Pengaturan.', '#pengaturan'],
+    ['box', 'Isi data Produk', 'Daftarkan barang di Produk & Kategori: nama, harga jual, harga beli, stok, dan isi per pack bila dijual per dus/kemasan.', '#produk'],
+    ['scan', 'Pindai Kode Batang', 'Sambungkan alat pemindai USB / Bluetooth lalu pindai kode batang dari halaman mana pun. Kode otomatis mengisi kolom kode batang atau kolom Cari yang sedang tampil, atau menampilkan nama produk dan stoknya. Tombol Pindai di samping kolom juga tersedia. Uji alatnya di Pengaturan.', '#pengaturan'],
     ['layers', 'Catat Stok', 'Di Manajemen Stok catat barang masuk, barang keluar, atau penyesuaian bila jumlah di rak berbeda dari catatan.', '#stok'],
     ['alert', 'Pantau Stok Menipis', 'Barang yang hampir habis dikumpulkan di satu halaman supaya tahu apa yang harus dibeli lagi.', '#stok-menipis'],
-    ['recv', 'Lihat Riwayat Transaksi', 'Daftar semua penjualan beserta kode, waktu, dan total. Tekan tombol Detail untuk melihat barang yang dibeli. Status Terkunci berarti periodenya sudah ditutup buku.', '#transaksi'],
+    ['recv', 'Lihat Riwayat Transaksi', 'Daftar semua penjualan beserta kode, waktu, dan total. Tekan tombol Rincian untuk melihat barang yang dibeli. Status Terkunci berarti periodenya sudah ditutup buku.', '#transaksi'],
     ['chart', 'Baca Laporan', 'Pilih periode di bagian atas (hari ini, 7 hari, 30 hari, bulan ini, bulan kemarin, tahun ini, atau semua data). Untuk bulan tertentu, buka daftar "Pilih bulan" lalu pilih bulannya, misalnya Okt 2026. Angka dan tabel di bawahnya ikut berubah: omzet dan laba kotor, hari dan tanggal tersibuk, produk terlaris, dan belanja terbesar.', '#laporan'],
-    ['book', 'Tutup Buku', 'Halaman ini hanya menampilkan hasil tutup buku: jumlah periode yang sudah ditutup, periode yang ada selisih, total uang kurang, dan riwayat per periode (penjualan sistem, uang di laci, selisih). Proses tutup buku dilakukan di aplikasi Desktop. Kotak Selisih menunjukkan pemasukan dikurangi pengeluaran.', '#tutup-buku'],
-    ['bell', 'Cek Notifikasi', 'Semua aktivitas toko (penjualan, stok, tutup buku) ada di lonceng di kanan atas. Gunakan filter (Semua, Belum dibaca, Penjualan, Stok, Tutup buku) atau kotak Cari untuk memilih notifikasi. Klik satu notifikasi untuk membukanya; statusnya langsung jadi dibaca dan angka di lonceng berkurang. Sakelar aktif/nonaktif ada di Pengaturan.', '#notifikasi'],
-    ['gear', 'Atur & Cadangkan', 'Di Pengaturan ada uji alat scanner, bunyi scan, tombol Muat ulang data, dan unduh cadangan Excel untuk Produk, Transaksi, dan Mutasi stok.', '#pengaturan']
+    ['book', 'Tutup Buku', 'Halaman ini hanya menampilkan hasil tutup buku: jumlah periode yang sudah ditutup, periode yang ada selisih, total uang kurang, dan riwayat per periode (penjualan sistem, uang di laci, selisih). Proses tutup buku dilakukan di aplikasi komputer. Kotak Selisih menunjukkan pemasukan dikurangi pengeluaran.', '#tutup-buku'],
+    ['bell', 'Cek Notifikasi', 'Semua aktivitas toko (penjualan, stok, tutup buku) ada di lonceng di kanan atas. Gunakan penyaring (Semua, Belum dibaca, Penjualan, Stok, Tutup buku) atau kotak Cari untuk memilih notifikasi. Klik satu notifikasi untuk membukanya; statusnya langsung jadi dibaca dan angka di lonceng berkurang. Sakelar aktif/nonaktif ada di Pengaturan.', '#notifikasi'],
+    ['gear', 'Atur & Cadangkan', 'Di Pengaturan ada uji alat pemindai, bunyi pindai, tombol Muat ulang data, dan unduh cadangan Excel untuk Produk, Transaksi, dan Mutasi stok.', '#pengaturan']
   ];
   const istilah = [
     ['Omzet', 'Total uang dari penjualan, sebelum dikurangi apa pun.'],
@@ -936,16 +937,16 @@ export function panduan() {
     ['Nilai stok (modal)', 'Harga beli dikali stok semua barang yang masih ada. Uang modal yang sedang tertanam di barang.'],
     ['Potensi jual', 'Perkiraan uang bila semua stok yang ada terjual dengan harga jual sekarang.'],
     ['Stok minimum', 'Batas aman stok. Bila stok sama atau di bawahnya, barang masuk daftar Stok Menipis.'],
-    ['Pack', 'Satu kemasan besar berisi beberapa pcs (misal 1 dus = 24 botol). Stok tampil "3 pack + 6 pcs".'],
+    ['Kemasan', 'Satu kemasan besar berisi beberapa pcs (misal 1 dus = 24 botol). Stok tampil "3 kemasan + 6 buah".'],
     ['Mutasi stok', 'Setiap perubahan jumlah stok: terjual, barang masuk, barang keluar, atau penyesuaian.'],
     ['Penyesuaian', 'Mengoreksi stok agar sama dengan hitungan nyata di rak (misal hasil stok opname). Wajib diberi alasan.'],
     ['Pendapatan', 'Total uang yang masuk dari penjualan pada periode itu (sama dengan omzet).'],
     ['Pengeluaran (modal)', 'Harga beli barang yang sudah terjual pada periode itu. Bukan biaya listrik atau sewa.'],
     ['Penjualan hari ini', 'Jumlah transaksi (struk) hari ini, bukan jumlah rupiah. Rupiahnya ada di Pendapatan hari ini.'],
     ['Total belanja terbesar', 'Nilai satu transaksi terbesar pada hari itu.'],
-    ['Tutup buku', 'Penutupan akhir periode yang dilakukan di aplikasi Desktop: uang di laci dibandingkan dengan total penjualan sistem, lalu transaksi periode itu dikunci. Web hanya menampilkan hasilnya.'],
+    ['Tutup buku', 'Penutupan akhir periode yang dilakukan di aplikasi komputer: uang di laci dibandingkan dengan total penjualan sistem, lalu transaksi periode itu dikunci. Web hanya menampilkan hasilnya.'],
     ['Transaksi terkunci', 'Transaksi dari periode yang sudah ditutup. Tidak bisa diubah lagi supaya pembukuan tetap konsisten.'],
-    ['Uang fisik', 'Uang nyata yang dihitung di laci kasir. Diisi saat tutup buku di Desktop dan ditampilkan di web sebagai Uang di laci.'],
+    ['Uang fisik', 'Uang nyata yang dihitung di laci kasir. Diisi saat tutup buku di komputer dan ditampilkan di web sebagai Uang di laci.'],
     ['Selisih (kotak di Tutup Buku)', 'Pemasukan dikurangi pengeluaran dari seluruh periode yang sudah ditutup. Biru bertuliskan "Untung" bila positif, merah "Rugi" bila negatif, "Impas" bila nol.'],
     ['Selisih uang laci', 'Uang fisik dikurangi catatan sistem. "Kurang" berarti uang di laci lebih sedikit, "Lebih" berarti lebih banyak, "Sesuai" berarti cocok.'],
     ['Untung / Rugi / Impas', 'Untung: pemasukan lebih besar dari pengeluaran. Rugi: lebih kecil. Impas: sama persis.']
@@ -954,28 +955,28 @@ export function panduan() {
     ['Jumlah stok di sistem berbeda dengan di rak. Bagaimana memperbaikinya?', 'Buka Manajemen Stok, pilih jenis Penyesuaian, isi stok sebenarnya di rak, dan tulis alasannya.'],
     ['Bagaimana menambah stok setelah belanja barang?', 'Di Manajemen Stok pilih jenis Barang masuk, isi jumlah dan harga beli. Stok bertambah otomatis.'],
     ['Kenapa angka laba terlihat lebih besar dari untung sebenarnya?', 'Laba kotor belum dikurangi biaya operasional toko seperti listrik dan sewa.'],
-    ['Bagaimana mencari satu produk dengan cepat?', 'Di Produk & Kategori ketik nama atau barcode di kotak Cari, tembak barcodenya dengan alat scanner, atau pilih kategori dari filter.'],
-    ['Bagaimana memakai alat scanner barcode?', 'Colok alat scanner USB atau pasangkan lewat Bluetooth, lalu tembak barcode barang. Cukup arahkan ke barcode; tidak perlu klik kolom apa pun. Hasil tembakan mengisi kolom barcode atau Cari yang sedang tampil. Untuk mengetes alatnya buka Pengaturan, bagian Alat Scanner Barcode.'],
+    ['Bagaimana mencari satu produk dengan cepat?', 'Di Produk & Kategori ketik nama atau kode batang di kotak Cari, pindai kode batangnya dengan alat pemindai, atau pilih kategori dari penyaring.'],
+    ['Bagaimana memakai alat pemindai kode batang?', 'Colok alat pemindai USB atau pasangkan lewat Bluetooth, lalu pindai kode batang barang. Cukup arahkan ke kode batang; tidak perlu klik kolom apa pun. Hasil pindai mengisi kolom kode batang atau Cari yang sedang tampil. Untuk mengetes alatnya buka Pengaturan, bagian Alat Pemindai Kode Batang.'],
     ['Bagaimana mengunduh data ke Excel?', 'Tombol hijau Excel ada di Riwayat Transaksi, Laporan, Stok Menipis, dan Tutup Buku. Cadangan semua Produk, Transaksi, dan Mutasi stok ada di Pengaturan, kartu Data & Cadangan.'],
-    ['Kenapa nama dan barcode produk tidak bisa diubah?', 'Barcode adalah identitas barang yang juga tertempel di kemasan dan dipakai riwayat transaksi, jadi dikunci saat ubah produk. Harga, kategori, dan stok minimum tetap bisa diubah.'],
-    ['Bagaimana cara tutup buku?', 'Tutup buku dilakukan di aplikasi Desktop: isi uang di laci, sistem membandingkannya dengan total penjualan, lalu menyimpan hasilnya. Di web, buka menu Tutup Buku untuk melihat hasilnya.'],
-    ['Uang di laci kurang dari catatan sistem, apa yang terjadi?', 'Saat tutup buku di Desktop, sistem mencatat selisihnya. Di web, selisih tampil sebagai "Kurang" di Riwayat tutup buku dan dijumlahkan di kotak Total uang kurang, sehingga pemilik toko bisa menelusurinya.'],
+    ['Kenapa nama dan kode batang produk tidak bisa diubah?', 'Kode batang adalah identitas barang yang juga tertempel di kemasan dan dipakai riwayat transaksi, jadi dikunci saat ubah produk. Harga, kategori, dan stok minimum tetap bisa diubah.'],
+    ['Bagaimana cara tutup buku?', 'Tutup buku dilakukan di aplikasi komputer: isi uang di laci, sistem membandingkannya dengan total penjualan, lalu menyimpan hasilnya. Di web, buka menu Tutup Buku untuk melihat hasilnya.'],
+    ['Uang di laci kurang dari catatan sistem, apa yang terjadi?', 'Saat tutup buku di komputer, sistem mencatat selisihnya. Di web, selisih tampil sebagai "Kurang" di Riwayat tutup buku dan dijumlahkan di kotak Total uang kurang, sehingga pemilik toko bisa menelusurinya.'],
     ['Kenapa transaksi tidak bisa diubah?', 'Transaksi dari periode yang sudah ditutup dikunci. Ini disengaja agar angka pembukuan tidak berubah setelah dilaporkan.'],
     ['Bagaimana melihat laporan untuk bulan ini saja?', 'Di Laporan pilih periode "Bulan ini" pada menu di bagian atas. Semua angka dan tabel menyesuaikan.'],
     ['Tabel terlalu panjang, bagaimana melihat sisanya?', 'Gunakan tombol panah di bawah tabel, atau ketik nomor halaman langsung.'],
     ['Bagaimana membaca satu notifikasi saja?', 'Klik notifikasinya. Statusnya langsung jadi dibaca dan angka di lonceng berkurang satu, tanpa perlu menekan Tandai semua dibaca.'],
     ['Bagaimana mematikan notifikasi?', 'Buka halaman Pengaturan dan matikan tombol Notifikasi aktif di kartu Notifikasi. Lencana angka di lonceng dan daftar aktivitas tidak ditampilkan. Bisa dinyalakan lagi kapan saja.'],
-    ['Bagaimana melihat hanya barang masuk atau barang keluar di riwayat stok?', 'Di Manajemen Stok pakai filter jenis mutasi di atas tabel riwayat, lalu pilih jenis yang dicari, misalnya Barang masuk.'],
+    ['Bagaimana melihat hanya barang masuk atau barang keluar di riwayat stok?', 'Di Manajemen Stok pakai penyaring jenis mutasi di atas tabel riwayat, lalu pilih jenis yang dicari, misalnya Barang masuk.'],
     ['Kenapa kotak Selisih dan Laba angkanya sama?', 'Laba dihitung dari pendapatan dikurangi pengeluaran (modal), sama dengan rumus Selisih. Kotak Selisih menambahkan keterangan Untung, Rugi, atau Impas.'],
-    ['Notifikasi saya terlalu banyak.', 'Di halaman Notifikasi pilih filter (Belum dibaca, Penjualan, Stok, atau Tutup buku) atau ketik kata kunci di kotak Cari. Bila masih terlalu banyak, tekan Tandai semua dibaca atau Hapus semua. Data transaksi dan stok tidak ikut terhapus.'],
-    ['Apakah data saya aman bila browser ditutup?', 'Data tersimpan di database Supabase, jadi tetap ada walau browser ditutup dan bisa dibuka dari perangkat lain. Aplikasi tidak menyimpan data toko di browser, jadi butuh koneksi internet untuk dibuka.'],
-    ['Dari mana aplikasi mengambil data?', 'Data diambil langsung dari database Supabase. Status koneksi bisa dilihat di halaman Pengaturan pada kartu Data & Cadangan: Terhubung berarti data terkirim ke server, sedangkan Ada masalah berarti penyimpanan terakhir gagal dan pesannya tampil di kartu itu.'],
+    ['Notifikasi saya terlalu banyak.', 'Di halaman Notifikasi pilih penyaring (Belum dibaca, Penjualan, Stok, atau Tutup buku) atau ketik kata kunci di kotak Cari. Bila masih terlalu banyak, tekan Tandai semua dibaca atau Hapus semua. Data transaksi dan stok tidak ikut terhapus.'],
+    ['Apakah data saya aman bila peramban ditutup?', 'Data tersimpan di basis data Supabase, jadi tetap ada walau peramban ditutup dan bisa dibuka dari perangkat lain. Aplikasi tidak menyimpan data toko di peramban, jadi butuh koneksi internet untuk dibuka.'],
+    ['Dari mana aplikasi mengambil data?', 'Data diambil langsung dari basis data Supabase. Status koneksi bisa dilihat di halaman Pengaturan pada kartu Data & Cadangan: Terhubung berarti data terkirim ke server, sedangkan Ada masalah berarti penyimpanan terakhir gagal dan pesannya tampil di kartu itu.'],
   ];
   const tips = [
     'Tanda <span class="inf" style="position:static">?</span> kecil di samping judul angka berisi penjelasan singkat. Arahkan atau sentuh untuk membacanya.',
     'Angka hijau dengan panah naik berarti lebih baik dari periode sebelumnya, merah berarti turun.',
     'Di HP gunakan menu bawah. Menu lain ada di tombol <b>Lainnya</b>.',
-    'Alat scanner bisa ditembak dari halaman mana pun, tanpa membuka jendela apa pun.'
+    'Alat pemindai bisa dipindai dari halaman mana pun, tanpa membuka jendela apa pun.'
   ];
   const kecil = (x) => esc(x.join(' ')).toLowerCase();
   setTimeout(() => {
@@ -1010,7 +1011,7 @@ export function panduan() {
     <h3 class="pd-jd">Panduan Toko Berkah</h3>
     <p class="pd-sb">Cara memakai aplikasi, arti istilah, dan jawaban pertanyaan yang sering muncul.</p>
     <div class="pd-cari"><span aria-hidden="true">${ico('cari')}</span><input id="pdcari" type="search" placeholder="Cari panduan, istilah, atau pertanyaan…" aria-label="Cari panduan" autocomplete="off"></div>
-    <div class="pd-nav"><button type="button" data-pd="pd-mulai">${langkah.length} langkah</button><button type="button" data-pd="pd-istilah">${istilah.length} istilah</button><button type="button" data-pd="pd-tanya">${tanya.length} pertanyaan</button><button type="button" data-pd="pd-tips">Tips</button></div>
+    <div class="pd-nav"><button type="button" data-pd="pd-mulai">${langkah.length} langkah</button><button type="button" data-pd="pd-istilah">${istilah.length} istilah</button><button type="button" data-pd="pd-tanya">${tanya.length} pertanyaan</button><button type="button" data-pd="pd-tips">Kiat</button></div>
   </div></div>
   <div class="card pd-bagian" id="pd-mulai"><div class="ch"><h4>Mulai dari mana?</h4></div><div class="cb gd">${langkah
     .map(([ic, tt, d, h], i) => `<a class="gd-i" href="${h}" data-t="${kecil([tt, d])}"><span class="gd-n">${i + 1}</span><span class="nic">${ico(ic)}</span><span><b>${tt}</b><small>${d}</small></span></a>`)
@@ -1019,8 +1020,8 @@ export function panduan() {
   <div class="card pd-bagian" id="pd-tanya"><div class="ch"><h4>Pertanyaan umum</h4></div><div class="cb">${tanya
     .map(([q, a]) => `<details class="fq" data-t="${kecil([q, a])}"><summary>${q}</summary><p>${a}</p></details>`)
     .join('')}</div></div>
-  <div class="card pd-bagian" id="pd-tips"><div class="ch"><h4>Tips cepat</h4></div><div class="cb"><ul class="tips">${tips.map((x) => `<li data-t="${kecil([x.replace(/<[^>]*>/g, '')])}">${x}</li>`).join('')}</ul></div></div>
-  <div class="card" id="pdkosong" hidden><div class="cb">${empty('Tidak ditemukan', 'Coba kata kunci lain, misalnya "stok", "scanner", atau "laba".')}</div></div>`;
+  <div class="card pd-bagian" id="pd-tips"><div class="ch"><h4>Kiat cepat</h4></div><div class="cb"><ul class="tips">${tips.map((x) => `<li data-t="${kecil([x.replace(/<[^>]*>/g, '')])}">${x}</li>`).join('')}</ul></div></div>
+  <div class="card" id="pdkosong" hidden><div class="cb">${empty('Tidak ditemukan', 'Coba kata kunci lain, misalnya "stok", "pemindai", atau "laba".')}</div></div>`;
 }
 
 /** Halaman stok menipis: hanya produk dengan stok <= stok minimum. | param: - | return: string HTML */
@@ -1097,8 +1098,8 @@ export function stok() {
         shellRef();
       };
   });
-  return `<div class="card"><div class="ch"><h4>Input Mutasi / Penyesuaian Stok</h4></div><div class="cb"><form id="mform"><div class="row"><div class="fg"><label for="mpcari">Produk</label>${kotakProduk('mp', S.mpid)}<small class="hint" id="mhint"></small></div><div class="fg"><label>Jenis Mutasi</label><select id="mjenis"><option value="masuk">Barang Masuk (+)</option><option value="keluar">Barang Keluar (-)</option><option value="penyesuaian">Penyesuaian (ubah stok langsung)</option></select></div></div><div class="row"><div class="fg"><label id="mjml-l" for="mjml">Jumlah</label><input id="mjml" type="number" min="1" step="1" required></div><div class="fg" id="mhb-w"><label for="mhb">Harga beli (Rp)</label><input id="mhb" type="number" min="0" step="any"></div></div><div class="fg"><label for="mcat">Catatan / alasan</label><input id="mcat" placeholder="Misal: rusak, hilang, bonus supplier"></div><button class="btn bp">Simpan</button></form></div></div>
-  <div class="card"><div class="ch"><h4>Riwayat Mutasi Stok (${rec.length}${semua.length > rec.length ? ' terbaru' : ''})</h4><div class="flt"><select id="fjenis" aria-label="Filter jenis mutasi"><option value="">Semua jenis</option>${Object.entries(jb).map(([k, v]) => `<option value="${k}"${k === fj ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></div></div><p class="note" style="margin:0;padding:12px 20px 0">Kolom <b>Perubahan</b> = selisih stok: <b class="pos">+</b> artinya stok bertambah, <b class="neg">−</b> artinya stok berkurang (dibanding kolom Sebelum).</p><div class="tw"><table data-size="5"><tr><th>No</th><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Perubahan</th><th class="r">Sebelum</th><th class="r">Sesudah</th><th>Catatan</th></tr>
+  return `<div class="card"><div class="ch"><h4>Catat Mutasi / Penyesuaian Stok</h4></div><div class="cb"><form id="mform"><div class="row"><div class="fg"><label for="mpcari">Produk</label>${kotakProduk('mp', S.mpid)}<small class="hint" id="mhint"></small></div><div class="fg"><label>Jenis Mutasi</label><select id="mjenis"><option value="masuk">Barang Masuk (+)</option><option value="keluar">Barang Keluar (-)</option><option value="penyesuaian">Penyesuaian (ubah stok langsung)</option></select></div></div><div class="row"><div class="fg"><label id="mjml-l" for="mjml">Jumlah</label><input id="mjml" type="number" min="1" step="1" required></div><div class="fg" id="mhb-w"><label for="mhb">Harga beli (Rp)</label><input id="mhb" type="number" min="0" step="any"></div></div><div class="fg"><label for="mcat">Catatan / alasan</label><input id="mcat" placeholder="Misal: rusak, hilang, bonus pemasok"></div><button class="btn bp">Simpan</button></form></div></div>
+  <div class="card"><div class="ch"><h4>Riwayat Mutasi Stok (${rec.length}${semua.length > rec.length ? ' terbaru' : ''})</h4><div class="flt"><select id="fjenis" aria-label="Saring jenis mutasi"><option value="">Semua jenis</option>${Object.entries(jb).map(([k, v]) => `<option value="${k}"${k === fj ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></div></div><p class="note" style="margin:0;padding:12px 20px 0">Kolom <b>Perubahan</b> = selisih stok: <b class="pos">+</b> artinya stok bertambah, <b class="neg">−</b> artinya stok berkurang (dibanding kolom Sebelum).</p><div class="tw"><table data-size="5"><tr><th>No</th><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Perubahan</th><th class="r">Sebelum</th><th class="r">Sesudah</th><th>Catatan</th></tr>
   ${rec
     .map((m, i) => {
       const p = prod(m.produk_id),
@@ -1117,7 +1118,7 @@ export function stok() {
    pengaturan() : profil toko, status database, notifikasi, logout
    ========================================================================== */
 
-/** Hasil tutup buku (hanya tampilan): ringkasan dan riwayat per periode. Proses tutup buku dilakukan di aplikasi Desktop. | param: - | return: string HTML */
+/** Hasil tutup buku (hanya tampilan): ringkasan dan riwayat per periode. Proses tutup buku dilakukan di aplikasi komputer. | param: - | return: string HTML */
 export function hasilTutupBuku() {
   const sel = (n) => (n === 0 ? ['g', 'Sesuai'] : n < 0 ? ['r', 'Kurang ' + rp(-n)] : ['o', 'Lebih ' + rp(n)]);
   const jn = { harian: 'Harian', bulanan: 'Bulanan', tahunan: 'Tahunan' };
@@ -1127,17 +1128,17 @@ export function hasilTutupBuku() {
     pendapatanAll = db.tutup.reduce((a, x) => a + (x.pendapatan ?? x.total_sistem ?? 0), 0),
     pengeluaranAll = db.tutup.reduce((a, x) => a + (x.pengeluaran ?? 0), 0),
     selisihUntung = pendapatanAll - pengeluaranAll;
-  return `<div class="card"><div class="cb"><b>Apa itu tutup buku?</b><p>Tutup buku adalah proses akhir periode untuk mengunci catatan transaksi dan membandingkan total penjualan sistem dengan uang di laci. Prosesnya dilakukan di aplikasi Desktop; halaman ini hanya menampilkan hasilnya.</p></div></div>
+  return `<div class="card"><div class="cb"><b>Apa itu tutup buku?</b><p>Tutup buku adalah proses akhir periode untuk mengunci catatan transaksi dan membandingkan total penjualan sistem dengan uang di laci. Prosesnya dilakukan di aplikasi komputer; halaman ini hanya menampilkan hasilnya.</p></div></div>
   <div class="stats"><div class="st" style="background:#092C4C"><span>Periode sudah ditutup</span><h3>${db.tutup.length}</h3></div><div class="st" style="background:#B54708"><span>Periode ada selisih</span><h3>${selisihHari}</h3></div><div class="st" style="background:#B42318"><span>Total uang kurang</span><h3>${rp(uangKurang)}</h3></div><div class="st" style="background:${selisihUntung >= 0 ? '#175CD3' : '#B42318'}"><span>Selisih</span><h3>${rp(selisihUntung)}</h3><small>Pemasukan − pengeluaran · ${selisihUntung > 0 ? 'Untung' : selisihUntung < 0 ? 'Rugi' : 'Impas'}</small></div></div>
   <div class="card"><div class="ch"><div class="ch-baris"><h4>Riwayat tutup buku (${rec.length})</h4>${rec.length ? btnXls('Tutup Buku') : ''}</div></div><div class="tw">${
     rec.length
       ? `<table data-size="5"><tr><th>No</th><th>Periode</th><th class="r">Penjualan sistem</th><th class="r">Uang di laci</th><th>Selisih</th><th>Status</th></tr>${rec.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.periode || tglId(x.tanggal))}</b> <span class="b g">${esc(jn[x.jenis] || 'Harian')}</span></td><td class="r">${rp(x.pendapatan ?? x.total_sistem ?? 0)}</td><td class="r">${rp(x.uang_fisik ?? x.total_sistem ?? 0)}</td><td><span class="b ${sel(x.selisih)[0]}">${sel(x.selisih)[1]}</span></td><td><span class="b ${x.selisih === 0 ? 'g' : 'o'}">${x.selisih === 0 ? 'Sesuai' : 'Ada selisih'}</span></td></tr>`).join('')}</table>`
-      : empty('Belum ada hasil tutup buku', 'Hasil akan muncul di sini setelah tutup buku dilakukan di aplikasi Desktop.')
+      : empty('Belum ada hasil tutup buku', 'Hasil akan muncul di sini setelah tutup buku dilakukan di aplikasi komputer.')
   }</div></div>`;
 }
 
 export function laporan() {
-  /* --- Filter periode: menyaring SEMUA angka & tabel di halaman ini --- */
+  /* --- Saring periode: menyaring SEMUA angka & tabel di halaman ini --- */
   const opsi = opsiPeriode(); // periode tetap + daftar bulan yang ada datanya
   // 'rentang' = mode datepicker (tanggal pilihan sendiri). Kunci lain = periode cepat.
   const tf = S.lp === 'rentang' ? 'rentang' : opsi.some(([k]) => k === S.lp) ? S.lp : 'semua';
@@ -1234,7 +1235,7 @@ export function laporan() {
   const opsiTetap = opsi.filter(([k]) => !String(k).startsWith('bl:')),
     opsiBulan = opsi.filter(([k]) => String(k).startsWith('bl:')),
     opsiHtml = ([k, v]) => `<option value="${k}"${k === tf ? ' selected' : ''}>${v}</option>`,
-    fltBar = `<div class="flt"><select id="flp" aria-label="Filter periode laporan"><optgroup label="Periode cepat">${opsiTetap
+    fltBar = `<div class="flt"><select id="flp" aria-label="Saring periode laporan"><optgroup label="Periode cepat">${opsiTetap
       .map(opsiHtml)
       .join('')}</optgroup>${opsiBulan.length ? `<optgroup label="Pilih bulan">${opsiBulan.map(opsiHtml).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentang ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${kotakTanggal(
       'rd',
@@ -1328,13 +1329,13 @@ export function transaksi() {
     },
     shellRef
   );
-  return `<div class="card" id="t-riwayat"><div class="ch"><div class="ch-baris"><h4>Riwayat Transaksi (${tp === 'semua' ? rec.length : rec.length + ' dari ' + semua.length})</h4>${rec.length ? btnXls('Riwayat Transaksi') : ''}</div><div class="flt"><select id="ftp" aria-label="Filter periode transaksi"><optgroup label="Periode cepat">${opsiTetap.map(opsiHtml).join('')}</optgroup>${opsiBulan.length ? `<optgroup label="Pilih bulan">${opsiBulan.map(opsiHtml).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentang ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${kotakTanggal(
+  return `<div class="card" id="t-riwayat"><div class="ch"><div class="ch-baris"><h4>Riwayat Transaksi (${tp === 'semua' ? rec.length : rec.length + ' dari ' + semua.length})</h4>${rec.length ? btnXls('Riwayat Transaksi') : ''}</div><div class="flt"><select id="ftp" aria-label="Saring periode transaksi"><optgroup label="Periode cepat">${opsiTetap.map(opsiHtml).join('')}</optgroup>${opsiBulan.length ? `<optgroup label="Pilih bulan">${opsiBulan.map(opsiHtml).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentang ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${kotakTanggal(
     'td',
     dari,
     sampai,
     pakaiRentang
-  )}<select id="ftu" aria-label="Urutan transaksi"><option value="baru"${tu === 'baru' ? ' selected' : ''}>Terbaru</option><option value="total"${tu === 'total' ? ' selected' : ''}>Total terbesar</option></select><select id="fts" aria-label="Filter status transaksi"><option value=""${ts === '' ? ' selected' : ''}>Semua status</option><option value="berhasil"${ts === 'berhasil' ? ' selected' : ''}>Berhasil</option><option value="gagal"${ts === 'gagal' ? ' selected' : ''}>Gagal</option></select></div></div><div class="cb"><p class="note" style="margin:0">Menampilkan transaksi: <b>${esc(label)}</b>, urut <b>${tu === 'total' ? 'total terbesar' : 'terbaru'}</b>${ts ? `, status <b>${ts}</b>` : ''}. Transaksi <b>gagal</b> tidak dihitung sebagai penjualan.${nGagal ? ` <span class="b r">${nGagal} gagal</span>` : ''}${nKunci ? ` <span class="b r">${nKunci} terkunci tutup buku</span>` : ''}</p></div><div class="tw"><table data-size="5"><tr><th>No</th><th>Kode</th><th>Waktu</th><th class="r">Total</th><th>Status</th><th>Periode</th><th class="r">Aksi</th></tr>
-  ${rec.map((t, i) => `<tr><td>${i + 1}</td><td><b>${t.kode}</b></td><td>${dt(t.waktu)}</td><td class="r">${rp(t.total)}</td><td>${stBadge(t)}</td><td>${terkunci(t) ? `<span class="b r">Terkunci</span>` : `<span class="b g">Terbuka</span>`}</td><td class="r"><button class="btn sm" data-act="det" data-id="${t.id}">Detail</button>${sah(t) ? `<button class="btn sm" data-act="stgagal" data-id="${t.id}" title="Tandai transaksi ini gagal/batal sehingga tidak dihitung sebagai penjualan">Batalkan</button>` : `<button class="btn sm" data-act="stberhasil" data-id="${t.id}" title="Kembalikan transaksi ini sebagai berhasil">Pulihkan</button>`}</td></tr>`).join('') || `<tr><td colspan="7">${pakaiRentang && periodeMasaDepan(dari, sampai) ? 'Belum ada transaksi' : 'Tidak ada transaksi'} pada periode ini.</td></tr>`}</table></div></div>`;
+  )}<select id="ftu" aria-label="Urutan transaksi"><option value="baru"${tu === 'baru' ? ' selected' : ''}>Terbaru</option><option value="total"${tu === 'total' ? ' selected' : ''}>Total terbesar</option></select><select id="fts" aria-label="Saring status transaksi"><option value=""${ts === '' ? ' selected' : ''}>Semua status</option><option value="berhasil"${ts === 'berhasil' ? ' selected' : ''}>Berhasil</option><option value="gagal"${ts === 'gagal' ? ' selected' : ''}>Gagal</option></select></div></div><div class="cb"><p class="note" style="margin:0">Menampilkan transaksi: <b>${esc(label)}</b>, urut <b>${tu === 'total' ? 'total terbesar' : 'terbaru'}</b>${ts ? `, status <b>${ts}</b>` : ''}. Transaksi <b>gagal</b> tidak dihitung sebagai penjualan.${nGagal ? ` <span class="b r">${nGagal} gagal</span>` : ''}${nKunci ? ` <span class="b r">${nKunci} terkunci tutup buku</span>` : ''}</p></div><div class="tw"><table data-size="5"><tr><th>No</th><th>Kode</th><th>Waktu</th><th class="r">Total</th><th>Status</th><th>Periode</th><th class="r">Aksi</th></tr>
+  ${rec.map((t, i) => `<tr><td>${i + 1}</td><td><b>${t.kode}</b></td><td>${dt(t.waktu)}</td><td class="r">${rp(t.total)}</td><td>${stBadge(t)}</td><td>${terkunci(t) ? `<span class="b r">Terkunci</span>` : `<span class="b g">Terbuka</span>`}</td><td class="r"><button class="btn sm" data-act="det" data-id="${t.id}">Rincian</button>${sah(t) ? `<button class="btn sm" data-act="stgagal" data-id="${t.id}" title="Tandai transaksi ini gagal/batal sehingga tidak dihitung sebagai penjualan">Batalkan</button>` : `<button class="btn sm" data-act="stberhasil" data-id="${t.id}" title="Kembalikan transaksi ini sebagai berhasil">Pulihkan</button>`}</td></tr>`).join('') || `<tr><td colspan="7">${pakaiRentang && periodeMasaDepan(dari, sampai) ? 'Belum ada transaksi' : 'Tidak ada transaksi'} pada periode ini.</td></tr>`}</table></div></div>`;
 }
 
 /** Render ulang target halaman ini. | param: - | return: string HTML */
@@ -1351,7 +1352,7 @@ export function pengaturan() {
   // Berkas cadangan: tiap tombol mengunduh satu tabel dari data yang sedang dimuat.
   const cadangan = {
     produk: () => [
-      [{ label: 'Nama' }, { label: 'Barcode' }, { label: 'Kategori' }, { label: 'Harga Jual', tipe: 'Number' }, { label: 'Harga Beli', tipe: 'Number' }, { label: 'Stok', tipe: 'Number' }, { label: 'Stok Minimum', tipe: 'Number' }],
+      [{ label: 'Nama' }, { label: 'Kode Batang' }, { label: 'Kategori' }, { label: 'Harga Jual', tipe: 'Number' }, { label: 'Harga Beli', tipe: 'Number' }, { label: 'Stok', tipe: 'Number' }, { label: 'Stok Minimum', tipe: 'Number' }],
       db.produk.map((x) => [x.nama, x.barcode || '', kat(x.kategori_id), x.harga ?? 0, x.harga_beli ?? 0, x.stok ?? 0, x.stok_minimum ?? 0])
     ],
     transaksi: () => [
@@ -1371,9 +1372,9 @@ export function pengaturan() {
         try {
           localStorage.setItem('berkah_bunyi', bs.checked ? '1' : '0');
         } catch (e) {}
-        toast(bs.checked ? 'Bunyi scan dinyalakan' : 'Bunyi scan dimatikan');
+        toast(bs.checked ? 'Bunyi pindai dinyalakan' : 'Bunyi pindai dimatikan');
       };
-    // Uji alat scanner: ukur kecepatan ketikan. Scanner asli mengetik < 45 ms per karakter lalu Enter.
+    // Uji alat pemindai: ukur kecepatan ketikan. Scanner asli mengetik < 45 ms per karakter lalu Enter.
     const uji = $('#ujiscan');
     if (uji) {
       let t0 = 0,
@@ -1388,7 +1389,7 @@ export function pengaturan() {
           const rata = n > 1 ? Math.round((tl - t0) / (n - 1)) : 0;
           const cepat = n >= 4 && rata <= 45;
           const pr = db.produk.find((x) => String(x.barcode) === kode);
-          hasil.innerHTML = `<b>${esc(kode)}</b> · ${kode.length} karakter · ${cepat ? `<span class="b g">Terbaca seperti alat scanner (${rata} ms/karakter)</span>` : '<span class="b o">Seperti diketik manual</span>'}<br>${pr ? 'Produk: <b>' + esc(pr.nama) + '</b>' : 'Barcode belum terdaftar di produk'}`;
+          hasil.innerHTML = `<b>${esc(kode)}</b> · ${kode.length} karakter · ${cepat ? `<span class="b g">Terbaca seperti alat pemindai (${rata} ms/karakter)</span>` : '<span class="b o">Seperti diketik manual</span>'}<br>${pr ? 'Produk: <b>' + esc(pr.nama) + '</b>' : 'Kode batang belum terdaftar di produk'}`;
           uji.value = '';
           t0 = tl = n = 0;
           return;
@@ -1424,26 +1425,35 @@ export function pengaturan() {
         shellRef();
       };
   }, 0);
-  return `<div class="card"><div class="ch"><h4>Profil</h4></div><div class="cb"><div class="mini" style="margin:0"><div><span>Nama</span><b>${esc(me.nama)}</b></div><div><span>Email</span><b style="white-space:normal">${esc(me.email)}</b></div><div><span>Hak akses</span><b>${me.bisa_kelola_barang === false ? 'Kasir' : 'Pemilik / Pengelola'}</b></div></div></div></div>
-  <div class="card"><div class="ch"><h4>Alat Scanner Barcode</h4></div><div class="cb">
-    <p style="margin:0 0 10px">Alat scanner USB / Bluetooth bekerja seperti keyboard dan bisa ditembak dari halaman mana pun. Coba alatnya di sini untuk memastikan terbaca dengan benar.</p>
-    <div class="fg"><label for="ujiscan">Uji alat scanner</label><input id="ujiscan" autocomplete="off" placeholder="Klik kolom ini, lalu tembak barcode…"></div>
-    <p class="note" id="ujihasil" style="margin:0 0 12px">Belum ada tembakan.</p>
-    <label class="sw-l" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="bunyi" style="width:auto"${bunyiAktif ? ' checked' : ''}> Bunyi "tit" saat barcode berhasil terbaca</label>
+  const inisial = esc((me.nama || '?').trim().charAt(0).toUpperCase());
+  const peran = me.bisa_kelola_barang === false ? 'Kasir' : 'Pemilik / Pengelola';
+  const tombolCad = (k, nama, label) => `<button type="button" class="btn sm xls" style="margin-left:0" data-cad="${k}" data-nama="${nama}">${ico('unduh')}<span>${label}</span></button>`;
+  return `<div class="pg-grid">
+  <div class="card pg-kartu"><div class="ch"><h4>Profil</h4></div><div class="cb">
+    <div class="pg-prof"><span class="pg-av" aria-hidden="true">${inisial}</span><div><b>${esc(me.nama)}</b><small>${esc(me.email)}</small><span class="b g">${peran}</span></div></div>
   </div></div>
-  <div class="card"><div class="ch"><h4>Data &amp; Cadangan</h4></div><div class="cb">
-    <p style="margin:0 0 10px">Terhubung ke database Supabase. Semua perubahan langsung tersimpan ke server, jadi data sama di setiap perangkat. Status: <b>${dbGalat ? 'Ada masalah' : 'Terhubung'}</b>${dbGalat ? ` — ${esc(dbGalat)}` : ''}</p>
-    <p class="note" style="margin:0 0 12px">Saat ini: ${db.produk.length} produk, ${db.kategori.length} kategori, ${db.transaksi.length} transaksi, ${db.mutasi.length} mutasi stok.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn sm" id="muat">Muat ulang data</button><button type="button" class="btn sm xls" style="margin-left:0" data-cad="produk" data-nama="Cadangan Produk">${ico('unduh')}<span>Produk</span></button><button type="button" class="btn sm xls" style="margin-left:0" data-cad="transaksi" data-nama="Cadangan Transaksi">${ico('unduh')}<span>Transaksi</span></button><button type="button" class="btn sm xls" style="margin-left:0" data-cad="mutasi" data-nama="Cadangan Mutasi Stok">${ico('unduh')}<span>Mutasi stok</span></button></div>
+  <div class="card pg-kartu"><div class="ch"><h4>Notifikasi</h4></div><div class="cb">
+    <p class="pg-p">Bila aktif, aktivitas toko (penjualan, stok, tutup buku) tampil di halaman Notifikasi dan angkanya muncul pada lencana lonceng. Pengaturan ini hanya ada di halaman ini.</p>${notifSwitch('nsw2')}
   </div></div>
-  <div class="card"><div class="ch"><h4>Notifikasi</h4></div><div class="cb"><p style="margin:0 0 10px">Sakelar notifikasi hanya ada di halaman ini. Bila aktif, aktivitas toko (penjualan, stok, tutup buku) tampil di halaman Notifikasi dan angka muncul pada lencana lonceng.</p>${notifSwitch('nsw2')}</div></div>
-  <div class="card"><div class="ch"><h4>Tentang Aplikasi</h4></div><div class="cb"><div class="mini" style="margin:0"><div><span>Aplikasi</span><b>Toko Berkah Web</b></div><div><span>Versi</span><b>${esc(versi)}</b></div><div><span>Sumber data</span><b>Supabase</b></div></div></div></div>`;
+  <div class="card pg-kartu pg-lebar"><div class="ch"><h4>Alat Pemindai Kode Batang</h4></div><div class="cb">
+    <p class="pg-p">Alat pemindai USB / Bluetooth bekerja seperti papan ketik dan bisa dipakai dari halaman mana pun. Coba alatnya di sini untuk memastikan terbaca dengan benar.</p>
+    <div class="fg"><label for="ujiscan">Uji alat pemindai</label><input id="ujiscan" autocomplete="off" placeholder="Klik kolom ini, lalu pindai kode batang…"></div>
+    <p class="note" id="ujihasil" style="margin:0 0 12px">Belum ada hasil pindai.</p>
+    <label class="sw-l" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="bunyi" style="width:auto"${bunyiAktif ? ' checked' : ''}> Bunyi "tit" saat kode batang berhasil terbaca</label>
+  </div></div>
+  <div class="card pg-kartu pg-lebar"><div class="ch"><h4>Data &amp; Cadangan</h4><span class="b ${dbGalat ? 'o' : 'g'}">${dbGalat ? 'Ada masalah' : 'Terhubung'}</span></div><div class="cb">
+    <p class="pg-p">Data tersimpan di basis data Supabase. Setiap perubahan langsung tersimpan ke server, jadi isinya sama di semua perangkat (web, komputer, dan HP).${dbGalat ? ` <b>${esc(dbGalat)}</b>` : ''}</p>
+    <div class="pg-stat"><div><b>${db.produk.length}</b><span>Produk</span></div><div><b>${db.kategori.length}</b><span>Kategori</span></div><div><b>${db.transaksi.length}</b><span>Transaksi</span></div><div><b>${db.mutasi.length}</b><span>Mutasi stok</span></div></div>
+    <div class="pg-aksi"><button type="button" class="btn sm bp" id="muat">Muat ulang data</button><span class="pg-sep">Unduh cadangan (Excel):</span>${tombolCad('produk', 'Cadangan Produk', 'Produk')}${tombolCad('transaksi', 'Cadangan Transaksi', 'Transaksi')}${tombolCad('mutasi', 'Cadangan Mutasi Stok', 'Mutasi stok')}</div>
+  </div></div>
+  <div class="card pg-kartu pg-lebar"><div class="ch"><h4>Tentang Aplikasi</h4></div><div class="cb"><div class="mini" style="margin:0"><div><span>Aplikasi</span><b>Toko Berkah (situs web)</b></div><div><span>Versi</span><b>${esc(versi)}</b></div><div><span>Sumber data</span><b>Supabase</b></div></div></div></div>
+  </div>`;
 }
 
 /** Menyimpan perubahan ke Supabase, memberi tahu hasilnya, lalu menampilkan ulang halaman dari isi database. | param: ok (pesan bila berhasil) | return: Promise<boolean> */
 async function simpan(ok) {
   const r = await save();
-  toast(r.ok ? ok : 'Gagal menyimpan ke database: ' + r.pesan);
+  toast(r.ok ? ok : 'Gagal menyimpan ke basis data: ' + r.pesan);
   shellRef();
   return r.ok;
 }
@@ -1451,21 +1461,21 @@ async function simpan(ok) {
 /* ==========================================================================
    BAGIAN 4 — FORM PRODUK & KATEGORI
    pform() : isi form (kosong untuk produk baru, terisi untuk ubah)
-   saveP() : validasi barcode unik lalu simpan; produk baru juga mencatat
+   saveP() : validasi kode batang unik lalu simpan; produk baru juga mencatat
              stok awal lewat mut()
    kform() : form tambah/ubah kategori dengan validasi nama unik
    ========================================================================== */
 
 export function pform(p = {}) {
-  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan barcode produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Barcode</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off"></div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div><div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label>${p.id ? `<input name="stok" value="${p.stok}" readonly tabindex="-1" class="ro" aria-describedby="stokcat">` : `<input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="0">`}</div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div>${p.id ? '<small id="stokcat" class="note" style="display:block;margin:-2px 0 12px">Stok saat ini tidak dapat diubah di sini. Ubah lewat menu Manajemen Stok (barang masuk, keluar, atau penyesuaian).</small>' : ''}<div class="fg"><label>Isi per pack (pcs)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per pack. Stok di tabel tampil sebagai pack + pcs.</small></div>`;
+  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan kode batang produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Kode Batang</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off"></div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div><div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label>${p.id ? `<input name="stok" value="${p.stok}" readonly tabindex="-1" class="ro" aria-describedby="stokcat">` : `<input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="0">`}</div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div>${p.id ? '<small id="stokcat" class="note" style="display:block;margin:-2px 0 12px">Stok saat ini tidak dapat diubah di sini. Ubah lewat menu Manajemen Stok (barang masuk, keluar, atau penyesuaian).</small>' : ''}<div class="fg"><label>Isi per kemasan (buah)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per kemasan. Stok di tabel tampil sebagai kemasan + buah.</small></div>`;
 }
 
 export function saveP(d, p) {
-  // nama & barcode produk yang sudah ada tidak boleh diubah
+  // nama & kode batang produk yang sudah ada tidak boleh diubah
   if (p) d = { ...d, nama: p.nama, barcode: p.barcode || '' };
-  // barcode opsional: yang kosong tidak dicek keunikannya
+  // kode batang opsional: yang kosong tidak dicek keunikannya
   if (d.barcode.trim() && db.produk.some((x) => x.barcode === d.barcode.trim() && x.id !== p?.id)) {
-    toast('Barcode sudah dipakai produk lain');
+    toast('Kode batang sudah dipakai produk lain');
     return false;
   }
   // stok & stok minimum harus bilangan bulat >= 0
@@ -1481,7 +1491,7 @@ export function saveP(d, p) {
   }
   const isi = d.isi_pack === '' || d.isi_pack == null ? 1 : +d.isi_pack;
   if (!Number.isInteger(isi) || isi < 1) {
-    toast('Isi per pack harus bilangan bulat 1 atau lebih');
+    toast('Isi per kemasan harus bilangan bulat 1 atau lebih');
     return false;
   }
   const v = {
