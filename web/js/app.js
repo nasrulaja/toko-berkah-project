@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261202c';
+} from './pages.js?v=20261203b';
 
 const PG = {
   dashboard: { t: 'Beranda', s: 'Ringkasan toko hari ini', html: dashboard },
@@ -51,7 +51,7 @@ const PG = {
   panduan: { t: 'Panduan', s: 'Cara memakai Toko Berkah dan arti istilah', html: panduan },
   notifikasi: { t: 'Semua Notifikasi', s: 'Lihat semua aktivitas toko', html: notifikasi },
   'stok-menipis': { t: 'Stok Menipis', s: 'Daftar Produk Perlu Diisi Ulang', html: stokMenipis },
-  'tutup-buku': { t: 'Tutup Buku', s: 'Hasil tutup buku (proses dilakukan di Desktop)', html: hasilTutupBuku },
+  'tutup-buku': { t: 'Tutup Buku', s: 'Hasil tutup buku (proses dilakukan di komputer)', html: hasilTutupBuku },
   laporan: { t: 'Laporan', s: 'Analisis penjualan dan laba rugi', html: laporan },
   transaksi: { t: 'Riwayat Transaksi', s: 'Daftar seluruh transaksi penjualan', html: transaksi },
   pengaturan: { t: 'Pengaturan', s: 'Pengaturan aplikasi dan profil', html: pengaturan }
@@ -276,7 +276,7 @@ setShellRef(shell);
    tambah/ubah produk, tambah/ubah/hapus kategori, dan detail transaksi.
    ========================================================================== */
 
-/** Hasil tembakan alat scanner di luar kolom ketik: isi kolom barcode/cari yang ada di layar, atau tampilkan produknya. */
+/** Hasil pindai alat pemindai di luar kolom ketik: isi kolom kode batang/cari yang ada di layar, atau tampilkan produknya. */
 dengarScanner((kode) => {
   const t = document.querySelector('#ov input[name=barcode]') || document.querySelector('#fcari') || document.querySelector('#mcari');
   const p = db.produk.find((x) => String(x.barcode) === kode);
@@ -284,7 +284,7 @@ dengarScanner((kode) => {
     t.value = kode;
     t.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  toast(p ? `Ditemukan: ${p.nama} · stok ${p.stok}` : 'Barcode belum terdaftar: ' + kode);
+  toast(p ? `Ditemukan: ${p.nama} · stok ${p.stok}` : 'Kode batang belum terdaftar: ' + kode);
 });
 
 function onClick(e) {
@@ -328,7 +328,7 @@ function onClick(e) {
         });
         db.kategori = db.kategori.filter((x) => x.id !== id);
         save().then((r) => {
-          toast(r.ok ? 'Kategori dihapus' : 'Gagal menyimpan ke database: ' + r.pesan);
+          toast(r.ok ? 'Kategori dihapus' : 'Gagal menyimpan ke basis data: ' + r.pesan);
           shell();
         });
       });
@@ -478,7 +478,7 @@ function theme(t) {
    BAGIAN 5 — INISIALISASI
    Terapkan preferensi tersimpan, muat database, pulihkan sesi login, lalu
    render halaman pertama. Setiap akses localStorage dibungkus try/catch agar
-   aplikasi tetap jalan walau penyimpanan diblokir browser.
+   aplikasi tetap jalan walau penyimpanan diblokir peramban.
    ========================================================================== */
 
 /* Kartu KPI yang dapat diklik: satu klik di mana pun pada kartu membuka halaman
@@ -507,11 +507,11 @@ theme('light'); // aplikasi hanya memakai tema terang
 
 /** Layar galat bila database tidak terjangkau: aplikasi tidak memakai data cadangan. | param: pesan (string) | return: void */
 function layarGalat(pesan) {
-  $('#app').innerHTML = `<div class="lg"><div class="lg-c"><div class="lg-brand"><img class="lg-img" src="assets/logo.png" alt="Toko Berkah"><span>Sistem manajemen barang</span></div><div class="lg-card"><h2 class="lg-t">Tidak dapat terhubung</h2><p class="lg-s">Data toko diambil dari database dan saat ini belum bisa dijangkau. Periksa koneksi internet, lalu coba lagi.</p><p class="note" style="word-break:break-word">${esc(pesan)}</p><button class="lg-b" id="ulang">Coba lagi</button></div></div></div>`;
+  $('#app').innerHTML = `<div class="lg"><div class="lg-c"><div class="lg-brand"><img class="lg-img" src="assets/logo.png" alt="Toko Berkah"><span>Sistem manajemen barang</span></div><div class="lg-card"><h2 class="lg-t">Tidak dapat terhubung</h2><p class="lg-s">Data toko diambil dari basis data dan saat ini belum bisa dijangkau. Periksa koneksi internet, lalu coba lagi.</p><p class="note" style="word-break:break-word">${esc(pesan)}</p><button class="lg-b" id="ulang">Coba lagi</button></div></div></div>`;
   $('#ulang').onclick = () => location.reload();
 }
 
-// salinan data lama di browser (versi sebelumnya) dihapus; data hanya dari Supabase
+// salinan data lama di peramban (versi sebelumnya) dihapus; data hanya dari Supabase
 try {
   localStorage.removeItem('berkah_db_v1');
 } catch (e) {}

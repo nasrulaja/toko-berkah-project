@@ -1,19 +1,19 @@
 /* ==========================================================================
    TOKO BERKAH — core/scan.js
-   Scan barcode memakai ALAT SCANNER FISIK (USB / Bluetooth). Alat seperti itu
-   bekerja seperti keyboard: mengetik kode sangat cepat lalu menekan Enter.
+   Pindai kode batang memakai ALAT SCANNER FISIK (USB / Bluetooth). Alat seperti itu
+   bekerja seperti papan ketik: mengetik kode sangat cepat lalu menekan Enter.
    Tidak ada kamera dan tidak ada aplikasi lain yang dibutuhkan.
    ========================================================================== */
 // ?v= HARUS sama dengan yang dipakai app.js & pages.js untuk './core/db.js'.
 // Bila berbeda, browser memuat core/db.js DUA KALI sebagai modul terpisah:
 // setDB() mengisi salinan A, sedangkan `db` di sini tetap undefined sehingga
-// bukaScan() melempar galat dan tombol Scan seolah tidak berfungsi.
+// bukaScan() melempar galat dan tombol Pindai seolah tidak berfungsi.
 import { db } from './db.js?v=20261119a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** Bunyikan "tit" singkat saat barcode berhasil terbaca.
- *  Memakai Web Audio (tanpa berkas suara). Gagal senyap bila browser
+/** Bunyikan "tit" singkat saat kode batang berhasil terbaca.
+ *  Memakai Web Audio (tanpa berkas suara). Gagal senyap bila peramban
  *  memblokir audio — bunyi hanya tambahan, bukan syarat. */
 function bunyiTit() {
   try {
@@ -55,14 +55,14 @@ export function bukaScan(onKode) {
   w.className = 'scn-ov';
   w.setAttribute('role', 'dialog');
   w.setAttribute('aria-modal', 'true');
-  w.setAttribute('aria-label', 'Scan barcode');
-  w.innerHTML = `<div class="scn-box"><div class="scn-h"><h3>Scan barcode</h3><button type="button" class="btn sm" data-sc="tutup">Tutup</button></div>
+  w.setAttribute('aria-label', 'Pindai kode batang');
+  w.innerHTML = `<div class="scn-box"><div class="scn-h"><h3>Pindai kode batang</h3><button type="button" class="btn sm" data-sc="tutup">Tutup</button></div>
     <div class="scn-view"><span class="scn-c a"></span><span class="scn-c b"></span><span class="scn-c c"></span><span class="scn-c d"></span><span class="scn-line"></span></div>
-    <p class="scn-st"><i class="scn-dot"></i><span id="scn-tx">Menunggu tembakan alat scanner…</span></p>
-    <p class="scn-mode" id="scn-md">Sambungkan alat scanner (USB / Bluetooth), lalu arahkan ke barcode. Tidak perlu klik kolom apa pun. Kalau tidak ada alat, kode bisa diketik di bawah.</p>
-    <p class="scn-usb" id="scn-usb" hidden><b>Alat scanner siap</b> — tembakkan laser ke barcode, kode langsung masuk.</p>
-    <div class="scn-m"><label for="scn-in">Ketik atau tempel barcode</label><div class="scn-r"><input id="scn-in" inputmode="numeric" autocomplete="off" placeholder="Contoh: 8999999000011"><button type="button" class="btn bp" data-sc="kirim">Pakai</button></div><small class="hint">Alat scanner USB/Bluetooth juga bisa dipakai: arahkan kursor ke kolom ini lalu tembakkan laser ke barcode.</small></div>
-    ${contoh.length ? `<div class="scn-s"><span>Contoh (tanpa alat):</span>${contoh.map((p) => `<button type="button" class="btn sm" data-sc="contoh" data-k="${esc(p.barcode)}">${esc(p.nama)}</button>`).join('')}<button type="button" class="btn sm" data-sc="contoh" data-k="${Date.now().toString().slice(-13)}">Barcode baru</button></div>` : ''}</div>`;
+    <p class="scn-st"><i class="scn-dot"></i><span id="scn-tx">Menunggu pindaian dari alat pemindai…</span></p>
+    <p class="scn-mode" id="scn-md">Sambungkan alat pemindai (USB / Bluetooth), lalu arahkan ke kode batang. Tidak perlu klik kolom apa pun. Kalau tidak ada alat, kode bisa diketik di bawah.</p>
+    <p class="scn-usb" id="scn-usb" hidden><b>Alat pemindai siap</b> — arahkan laser ke kode batang, kode langsung masuk.</p>
+    <div class="scn-m"><label for="scn-in">Ketik atau tempel kode batang</label><div class="scn-r"><input id="scn-in" inputmode="numeric" autocomplete="off" placeholder="Contoh: 8999999000011"><button type="button" class="btn bp" data-sc="kirim">Pakai</button></div><small class="hint">Alat pemindai USB/Bluetooth juga bisa dipakai: arahkan kursor ke kolom ini lalu arahkan laser ke kode batang.</small></div>
+    ${contoh.length ? `<div class="scn-s"><span>Contoh (tanpa alat):</span>${contoh.map((p) => `<button type="button" class="btn sm" data-sc="contoh" data-k="${esc(p.barcode)}">${esc(p.nama)}</button>`).join('')}<button type="button" class="btn sm" data-sc="contoh" data-k="${Date.now().toString().slice(-13)}">Kode batang baru</button></div>` : ''}</div>`;
   document.body.append(w);
   document.body.classList.add('scn-on');
   const inp = w.querySelector('#scn-in');
@@ -89,7 +89,7 @@ export function bukaScan(onKode) {
   w._esc = (e) => e.key === 'Escape' && tutupScan();
   addEventListener('keydown', w._esc);
   /* ---- ALAT SCANNER FISIK (USB / Bluetooth) ----
-     Alat scanner tidak butuh izin atau API khusus: ia bekerja seperti keyboard
+     Alat pemindai tidak butuh izin atau API khusus: ia bekerja seperti papan ketik
      yang mengetik sangat cepat lalu menekan Enter. Karena itu caranya cukup
      "dengar" ketikan yang masuk dalam waktu singkat, tanpa harus fokus ke
      kolom tertentu — jadi pengguna bisa langsung menembak walaupun kursor
@@ -107,7 +107,7 @@ export function bukaScan(onKode) {
     if (!usb.hidden) return;
     usb.hidden = false;
     // Beri tahu sekali bahwa alat terdeteksi; 
-    w.querySelector('#scn-tx').textContent = 'Alat scanner terdeteksi — siap menerima hasil tembakan';
+    w.querySelector('#scn-tx').textContent = 'Alat pemindai terdeteksi — siap menerima hasil pindai';
     w.querySelector('.scn-dot').style.background = '#0E9384';
   };
   w._usb = (e) => {
@@ -136,7 +136,7 @@ export function bukaScan(onKode) {
     if (buf.length >= 4) tandaiUsb();
     if (timerSelesai) clearTimeout(timerSelesai);
     timerSelesai = setTimeout(() => {
-      // Rangkaian berhenti tanpa Enter: alat scanner yang tidak mengirim Enter,
+      // Rangkaian berhenti tanpa Enter: alat pemindai yang tidak mengirim Enter,
       // atau ketikan manual. Simpan hanya bila memang cepat & cukup panjang.
       const kode = buf.trim();
       buf = '';
@@ -163,7 +163,7 @@ export function tutupScan() {
   document.body.classList.remove('scn-on');
 }
 
-/** Dengarkan alat scanner fisik (USB/Bluetooth) di seluruh aplikasi, tanpa membuka jendela scan.
+/** Dengarkan alat pemindai fisik (USB/Bluetooth) di seluruh aplikasi, tanpa membuka jendela scan.
  *  Hanya bereaksi bila fokus TIDAK di kolom ketik (di kolom, scanner mengetik sendiri seperti biasa)
  *  dan jendela scan tidak sedang terbuka (jendela itu punya pendengar sendiri).
  *  param: onKode(kode) | return: void */

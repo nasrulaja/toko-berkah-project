@@ -1,6 +1,6 @@
 /* ==========================================================================
    TOKO BERKAH — core/api.js
-   Penghubung ke database Supabase (REST/PostgREST).
+   Penghubung ke basis data Supabase (REST/PostgREST).
    Lokasi: js/core/api.js — dipakai oleh core/db.js.
 
    Peran file ini:
@@ -258,7 +258,7 @@ export async function muatDB() {
    BAGIAN 3 — SIMPAN: objek DB aplikasi -> Supabase
    Strategi: tulis HANYA baris yang berubah, bukan menimpa seluruh tabel.
    - Kategori & produk: baru = POST (id dibuat database), berubah = PATCH.
-   - Mutasi stok baru: ditambahkan (insert). Transaksi dibuat aplikasi Desktop.
+   - Mutasi stok baru: ditambahkan (insert). Transaksi dibuat aplikasi komputer.
    Tabel users dan roles tidak diubah dari aplikasi.
    ========================================================================== */
 
@@ -301,7 +301,7 @@ export async function simpanDB(data) {
     for (const p of data.produk || []) if (petaKat.has(p.kategori_id)) p.kategori_id = petaKat.get(p.kategori_id);
     (data.kategori || []).forEach((k) => petaKat.has(k.id) && (k.id = petaKat.get(k.id)));
 
-    // 2) PRODUK: tambah yang baru, ubah hanya yang berbeda dari database
+    // 2) PRODUK: tambah yang baru, ubah hanya yang berbeda dari basis data
     const prodDb = await get('produk', 'select=*');
     const petaProd = new Map();
     for (const p of data.produk || []) {
