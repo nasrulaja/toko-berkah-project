@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261203b';
+} from './pages.js?v=20261203c';
 
 const PG = {
   dashboard: { t: 'Beranda', s: 'Ringkasan toko hari ini', html: dashboard },
@@ -54,7 +54,7 @@ const PG = {
   'tutup-buku': { t: 'Tutup Buku', s: 'Hasil tutup buku (proses dilakukan di komputer)', html: hasilTutupBuku },
   laporan: { t: 'Laporan', s: 'Analisis penjualan dan laba rugi', html: laporan },
   transaksi: { t: 'Riwayat Transaksi', s: 'Daftar seluruh transaksi penjualan', html: transaksi },
-  pengaturan: { t: 'Pengaturan', s: 'Pengaturan aplikasi dan profil', html: pengaturan }
+  pengaturan: { t: 'Pengaturan', s: 'Pengaturan aplikasi dan data toko', html: pengaturan }
 };
 
 const NAV = [
