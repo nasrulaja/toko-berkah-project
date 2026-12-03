@@ -1425,14 +1425,9 @@ export function pengaturan() {
         shellRef();
       };
   }, 0);
-  const inisial = esc((me.nama || '?').trim().charAt(0).toUpperCase());
-  const peran = me.bisa_kelola_barang === false ? 'Kasir' : 'Pemilik / Pengelola';
   const tombolCad = (k, nama, label) => `<button type="button" class="btn sm xls" style="margin-left:0" data-cad="${k}" data-nama="${nama}">${ico('unduh')}<span>${label}</span></button>`;
   return `<div class="pg-grid">
-  <div class="card pg-kartu"><div class="ch"><h4>Profil</h4></div><div class="cb">
-    <div class="pg-prof"><span class="pg-av" aria-hidden="true">${inisial}</span><div><b>${esc(me.nama)}</b><small>${esc(me.email)}</small><span class="b g">${peran}</span></div></div>
-  </div></div>
-  <div class="card pg-kartu"><div class="ch"><h4>Notifikasi</h4></div><div class="cb">
+  <div class="card pg-kartu pg-lebar"><div class="ch"><h4>Notifikasi</h4></div><div class="cb">
     <p class="pg-p">Bila aktif, aktivitas toko (penjualan, stok, tutup buku) tampil di halaman Notifikasi dan angkanya muncul pada lencana lonceng. Pengaturan ini hanya ada di halaman ini.</p>${notifSwitch('nsw2')}
   </div></div>
   <div class="card pg-kartu pg-lebar"><div class="ch"><h4>Alat Pemindai Kode Batang</h4></div><div class="cb">
