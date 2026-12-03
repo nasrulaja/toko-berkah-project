@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261203h';
+} from './pages.js?v=20261203i';
 
 const PG = {
   dashboard: { t: 'Beranda', s: 'Ringkasan toko hari ini', html: dashboard },
@@ -279,6 +279,8 @@ setShellRef(shell);
 /** Hasil pindai alat pemindai di luar kolom ketik: isi kolom kode batang/cari yang ada di layar, atau tampilkan produknya. */
 dengarScanner((kode) => {
   const t = document.querySelector('#ov input[name=barcode]:not([readonly])') || document.querySelector('#fcari') || document.querySelector('#mpcari');
+  /* halaman Pengaturan: tampilkan hasil uji langsung tanpa perlu mengklik kolomnya dulu */
+  if (!t && document.querySelector('#ujiscan') && typeof window.onPindaiUji === 'function') return window.onPindaiUji(kode);
   const p = db.produk.find((x) => String(x.barcode) === kode);
   if (t) {
     t.value = kode;
