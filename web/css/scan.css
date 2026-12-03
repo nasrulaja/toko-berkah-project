@@ -56,6 +56,9 @@ body.scn-on { overflow: hidden; }
 
 /* judul kartu + label periode ("7 hari terakhir"): satu baris, tombol Selengkapnya tetap di kanan */
 .card > .ch { flex-wrap: nowrap; gap: 10px; }
+/* Kartu dengan baris judul+Excel: judul di atas, penyaring turun ke baris sendiri (tidak berdesakan di samping). */
+.card > .ch:has(> .ch-baris) { flex-wrap: wrap; row-gap: 12px; }
+.card > .ch:has(> .ch-baris) > .flt { flex: 1 1 100%; justify-content: flex-start; }
 .card > .ch > h4 { min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
 .card > .ch > h4 .note { margin: 0; white-space: nowrap; font-size: 12px; font-weight: 600; }
 .card > .ch > .btn { flex: none; white-space: nowrap; }
