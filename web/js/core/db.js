@@ -11,7 +11,8 @@
      BAGIAN 3  MUTASI STOK          mut(), terkunci()
    ========================================================================== */
 
-import { muatDB, simpanDB, ubahStatusTransaksi } from './api.js?v=20261119a';
+import { muatDB, simpanDB, ubahStatusTransaksi, galat } from './api.js?v=20261204a';
+export { galat };
 
 /* ==========================================================================
    BAGIAN 1 — KUNCI & STATE
@@ -84,7 +85,7 @@ export async function load() {
     if (d) d.users = denganDemo(d.users);
     return d;
   } catch (e) {
-    dbGalat = e.message || String(e);
+    dbGalat = galat(e);
     throw e;
   }
 }
@@ -102,7 +103,7 @@ export function save() {
     try {
       setDB(await muatDB());
     } catch (e) {
-      if (r.ok) return { ok: false, pesan: 'Tersimpan, tetapi gagal memuat ulang: ' + (e.message || e) };
+      if (r.ok) return { ok: false, pesan: 'Tersimpan, tetapi gagal memuat ulang: ' + galat(e) };
     }
     dbGalat = r.ok ? '' : r.pesan || '';
     return r;
@@ -156,7 +157,7 @@ export async function setStatusTransaksi(id, status) {
       try {
         setDB(await muatDB());
       } catch (e) {
-        return { ok: false, pesan: 'Status tersimpan, tetapi gagal memuat ulang: ' + (e.message || e) };
+        return { ok: false, pesan: 'Status tersimpan, tetapi gagal memuat ulang: ' + galat(e) };
       }
     }
     dbGalat = r.ok ? '' : r.pesan || '';

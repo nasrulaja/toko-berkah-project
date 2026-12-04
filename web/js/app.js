@@ -18,9 +18,9 @@
    NAV : susunan menu sidebar, dikelompokkan per grup
    ========================================================================== */
 
-import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi } from './core/db.js?v=20261119a';
+import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261204a';
 import { $, esc, rp, dt, ico, toast, modal, ask } from './ui.js?v=20261202a';
-import { dengarScanner } from './core/scan.js?v=20261127a';
+import { dengarScanner } from './core/scan.js?v=20261204a';
 import {
   terapkanFilter,
   dashboard,
@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261203i';
+} from './pages.js?v=20261204a';
 
 const PG = {
   dashboard: { t: 'Beranda', s: 'Ringkasan toko hari ini', html: dashboard },
@@ -340,7 +340,7 @@ function onClick(e) {
         t.kode,
         `<p>${dt(t.waktu)}</p><div class="li"><span>Status transaksi</span>${stBadge(t)}</div>${
           sah(t) ? '' : '<p class="note" style="margin:0 0 8px">Transaksi ini gagal/batal, jadi tidak dihitung dalam omzet, laba, maupun jumlah penjualan.</p>'
-        }<div class="tw"><table style="min-width:0"><tr><th>Barang</th><th class="r">Harga</th><th class="r">Jml</th><th class="r">Subtotal</th></tr>${db.detail
+        }<div class="tw"><table style="min-width:0"><tr><th>Barang</th><th class="r">Harga</th><th class="r">Jml</th><th class="r">Total</th></tr>${db.detail
           .filter((d) => d.transaksi_id === id)
           .map(
             (d) =>
@@ -521,7 +521,7 @@ try {
 try {
   setDB(await load());
 } catch (e) {
-  layarGalat(e.message || String(e));
+  layarGalat(galat(e));
   throw e;
 }
 try {

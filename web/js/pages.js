@@ -21,7 +21,7 @@
               ulang seluruh kerangka (mis. setelah login atau simpan data)
    ========================================================================== */
 
-import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB } from './core/db.js?v=20261119a';
+import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
 import { barChart, donut, spark, short } from './charts.js?v=20261117m';
 import { unduhXls } from './core/excel.js?v=20261127a';
@@ -407,7 +407,7 @@ const pasangTanggal = (idAwalan, simpan, batal, render) => {
 const prod = (id) => db.produk.find((x) => x.id == id);
 const kat = (id) => db.kategori.find((x) => x.id == id);
 const low = () => db.produk.filter((p) => p.stok <= p.stok_minimum);
-/** Tulis stok sebagai "N kemasan + M buah" bila produk punya isi per pack > 1. | param: p (produk) | return: string */
+/** Tulis stok sebagai "N kemasan + M buah" bila produk punya isi per kemasan > 1. | param: p (produk) | return: string */
 const packTxt = (p) => {
   const i = p.isi_pack || 1;
   return i > 1 ? `${Math.floor(p.stok / i)} kemasan + ${p.stok % i} buah` : `${p.stok} buah`;
@@ -923,7 +923,7 @@ export function notifikasi() {
 export function panduan() {
   const langkah = [
     ['grid', 'Lihat Beranda', 'Ringkasan toko hari ini: penjualan, laba, stok yang hampir habis, dan barang terlaris. Buka tiap hari untuk melihat kondisi toko.', '#dashboard'],
-    ['box', 'Isi data Produk', 'Daftarkan barang di Produk & Kategori: nama, harga jual, harga beli, stok, dan isi per pack bila dijual per dus/kemasan.', '#produk'],
+    ['box', 'Isi data Produk', 'Daftarkan barang di Produk & Kategori: nama, harga jual, harga beli, stok, dan isi per kemasan bila dijual per dus.', '#produk'],
     ['scan', 'Pindai Kode Batang', 'Sambungkan alat pemindai USB / Bluetooth lalu pindai kode batang dari halaman mana pun. Kode otomatis mengisi kolom kode batang atau kolom Cari yang sedang tampil, atau menampilkan nama produk dan stoknya. Tombol Pindai di samping kolom juga tersedia. Uji alatnya di Pengaturan.', '#pengaturan'],
     ['layers', 'Catat Stok', 'Di Manajemen Stok catat barang masuk, barang keluar, atau penyesuaian bila jumlah di rak berbeda dari catatan.', '#stok'],
     ['alert', 'Pantau Stok Menipis', 'Barang yang hampir habis dikumpulkan di satu halaman supaya tahu apa yang harus dibeli lagi.', '#stok-menipis'],
@@ -1430,7 +1430,7 @@ export function pengaturan() {
           setDB(await load());
           toast('Data dimuat ulang dari server');
         } catch (e) {
-          toast('Gagal memuat data: ' + (e.message || e));
+          toast('Gagal memuat data: ' + galat(e));
         }
         shellRef();
       };
