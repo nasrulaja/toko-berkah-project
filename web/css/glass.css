@@ -263,7 +263,7 @@ textarea:focus {
 }
 .gx-rail.collapsed {
   width: 64px;
-  border-radius: 999px;
+  border-radius: 24px;
 }
 
 /* Rail versi gelap */
@@ -303,7 +303,7 @@ textarea:focus {
   gap: 6px;
   background: color-mix(in srgb, var(--hd, #092c4c) 7%, transparent);
   border: 1px solid color-mix(in srgb, var(--hd, #092c4c) 10%, transparent);
-  border-radius: 999px;
+  border-radius: 12px;
   padding: 0 10px;
   margin-bottom: 4px;
   color: var(--tx, #646b72);
@@ -437,7 +437,7 @@ textarea:focus {
 .gx-rail.collapsed .gx-rail-item {
   justify-content: center;
   padding: 0;
-  border-radius: 999px;
+  border-radius: 14px;
 }
 .gx-lbl {
   display: inline;
@@ -615,7 +615,7 @@ html[data-theme='dark'] .top {
   .gx-sudut .sd-out:hover { background: rgba(229, 72, 77, 0.12); color: #e5484d; }
   .gx-sudut .sd-out svg { width: 18px; height: 18px; }
   /* rail ciut (hanya ikon): kartu jadi bulat kecil, teks disembunyikan */
-  html:not(.gx-rail-expanded) .gx-sudut { width: 64px; padding: 9px 15px; border-radius: 999px; }
+  html:not(.gx-rail-expanded) .gx-sudut { width: 64px; padding: 9px 15px; border-radius: 20px; }
   html:not(.gx-rail-expanded) .gx-sudut .sd-t, html:not(.gx-rail-expanded) .gx-sudut .sd-out { display: none; }
 }
 /* Tinggi layar pendek (laptop / layar zoom 125-150%): menu rail dipadatkan (item 52px -> 42px) dan kartu
