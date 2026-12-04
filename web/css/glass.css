@@ -549,8 +549,23 @@ html[data-theme='dark'] .top {
   background: rgba(16, 27, 46, 0.4);
 }
 .top .tdate {
-  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.15;
+  font-size: 12px;
   color: var(--tx);
+}
+.top .tdate b {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: var(--hd, #092c4c);
+  font-variant-numeric: tabular-nums;
+}
+.top .tdate small {
+  font-size: 12px;
 }
 .top .bell {
   position: relative;
