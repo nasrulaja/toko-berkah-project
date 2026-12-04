@@ -782,7 +782,7 @@ input.ro { background: var(--soft); color: var(--mt, #6b7a90); cursor: not-allow
 .dt-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 13px; color: var(--mt, #6b7a90); }
 .dt .tw { border-radius: 14px; border: 1px solid var(--bd); background: rgba(255,255,255,0.35); overflow: hidden; }
 .dt .dt-tb { width: 100%; border-collapse: collapse; }
-.dt .dt-tb th { background: none !important; box-shadow: none !important; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--mt, #6b7a90); padding: 11px 14px; border-bottom: 1px solid var(--bd); }
+.dt .dt-tb th { background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--mt, #6b7a90); padding: 11px 14px; border-bottom: 1px solid var(--bd); }
 .dt .dt-tb td { background: none !important; padding: 13px 14px; border-bottom: 1px solid var(--bd); }
 .dt .dt-tb tr:last-child td { border-bottom: 0; }
 .dt .dt-tb th:first-child, .dt .dt-tb td:first-child { text-align: left !important; }
