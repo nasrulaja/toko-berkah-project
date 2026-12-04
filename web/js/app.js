@@ -111,7 +111,7 @@ function shell() {
   halamanLalu = k;
   $('#app').innerHTML =
     `<aside class="side" id="sd"><div class="logo"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><span class="nm">Toko Berkah</span><button class="sbt" data-act="collapse" aria-label="Ciutkan atau lebarkan menu">${ico('menu')}</button></div>${NAV.map(([g, it]) => `<div class="grp">${g}</div>` + it.map(([id, ic, l]) => `<a class="nav ${id === navK ? 'on' : ''}" href="#${id}" title="${l}">${ico(ic)}<span class="ln">${l}</span>${id === 'notifikasi' && notifUnread() ? `<span class="b r" style="margin-left:auto">${notifUnread() > 99 ? '99+' : notifUnread()}</span>` : ''}${id === 'stok-menipis' && db.produk.filter((p) => p.stok <= p.stok_minimum).length ? `<span class="b r" style="margin-left:auto">${db.produk.filter((p) => p.stok <= p.stok_minimum).length}</span>` : ''}</a>`).join('')).join('')}</aside>
-<div class="main"><header class="top"><span class="brand"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><b>${p.t}</b></span><span class="tdate">${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span><span class="sp"></span><a class="ic bell" href="#notifikasi" title="Notifikasi" aria-label="Notifikasi">${ico('bell')}${notifUnread() ? `<em>${notifUnread() > 99 ? '99+' : notifUnread()}</em>` : ''}</a><button class="ic" data-act="logout" aria-label="Keluar" title="Keluar">${ico('out')}</button></header>
+<div class="main"><header class="top"><span class="brand"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><b>${p.t}</b></span><span class="tdate"><b class="tjam">${jamSekarang()}</b><small>${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</small></span><span class="sp"></span><a class="ic bell" href="#notifikasi" title="Notifikasi" aria-label="Notifikasi">${ico('bell')}${notifUnread() ? `<em>${notifUnread() > 99 ? '99+' : notifUnread()}</em>` : ''}</a><button class="ic" data-act="logout" aria-label="Keluar" title="Keluar">${ico('out')}</button></header>
 <main class="pg"><div class="ph"><div><h2>${p.t}</h2><p>${p.s}</p></div><div>${p.act || ''}</div></div>${p.html()}</main></div>${bottomNav(navK)}${sudutKiri()}`;
   labelTables();
   paginate();
@@ -142,6 +142,9 @@ function sudutKiri() {
 /* Status sinkron data (kartu kiri bawah): waktu pengambilan data terakhir yang berhasil. */
 let sinkronTerakhir = new Date(),
   sinkronGagal = false;
+function jamSekarang() {
+  return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+}
 function statusSinkron() {
   const jam = sinkronTerakhir.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
   return sinkronGagal || !navigator.onLine
@@ -666,6 +669,7 @@ addEventListener('focus', () => segarkan(true));
 
 /* Interval cepat: 2 detik - transaksi kasir desktop muncul hampir seketika. */
 setInterval(() => segarkan(false), 2000);
+setInterval(() => document.querySelectorAll('.top .tjam').forEach((e) => (e.textContent = jamSekarang())), 15000);
 
 
 // Splash kini statis di index.html (bukan lagi dibuat dari app.js): tampil
