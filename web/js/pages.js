@@ -739,7 +739,7 @@ export function produk() {
       .join('') || `<tr><td colspan="9">${fk ? 'Tidak ada produk di kategori ini.' : 'Belum ada produk.'}</td></tr>`
   }</table></div></div>
   <div class="card" id="t-kategori"><div class="ch"><h4>Kategori (${db.kategori.length})</h4></div><div class="tw"><table data-size="5"><tr><th>No</th><th>Nama Kategori</th><th class="r">Jumlah Produk</th><th class="r">Aksi</th></tr>
-  ${db.kategori.map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.nama)}</td><td class="r">${db.produk.filter((p) => p.kategori_id === k.id).length}</td><td class="r"><button class="btn sm" data-act="editk" data-id="${k.id}">Ubah</button> <button class="btn sm bd" data-act="delk" data-id="${k.id}">Hapus</button></td></tr>`).join('')}</table></div></div>`;
+  ${db.kategori.map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.nama)}</td><td class="r">${db.produk.filter((p) => p.kategori_id === k.id).length}</td><td class="r"><button class="btn sm" data-act="editk" data-id="${k.id}">Ubah</button></td></tr>`).join('')}</table></div></div>`;
 }
 
 /* ==========================================================================
@@ -899,7 +899,7 @@ export function notifikasi() {
     .join('')}</select></div><button class="btn" id="nread" ${
     ev.some((e) => baru(e)) ? '' : 'disabled'
   }>Tandai semua dibaca</button><button class="btn bd" id="nclear" ${ev.length ? '' : 'disabled'}>Hapus semua</button></div></div>
-  ${lowN ? `<a class="nt nt-warn" href="#stok-menipis"><span class="nic r">${ico('alert')}</span><span class="ntx"><b>${lowN} produk stok menipis</b> perlu diisi ulang.</span><span class="ntm">Lihat</span></a>` : ''}
+  ${lowN ? `<a class="nt nt-warn" href="#stok-menipis"><span class="nno nno-k" aria-hidden="true"></span><span class="nic r">${ico('alert')}</span><span class="ntx"><b>${lowN} produk stok menipis</b> perlu diisi ulang.</span><span class="ntm">Lihat</span></a>` : ''}
   ${
     list.length
       ? `<div class="nlist" id="nlist" data-size="10">${list

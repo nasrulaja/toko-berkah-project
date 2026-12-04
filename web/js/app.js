@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261204a';
+} from './pages.js?v=20261204b';
 
 const PG = {
   dashboard: { t: 'Beranda', s: 'Ringkasan toko hari ini', html: dashboard },
@@ -341,9 +341,9 @@ function onClick(e) {
       const t = db.transaksi.find((x) => x.id === id);
       modal(
         t.kode,
-        `<p>${dt(t.waktu)}</p><div class="li"><span>Status transaksi</span>${stBadge(t)}</div>${
-          sah(t) ? '' : '<p class="note" style="margin:0 0 8px">Transaksi ini gagal/batal, jadi tidak dihitung dalam omzet, laba, maupun jumlah penjualan.</p>'
-        }<div class="tw"><table style="min-width:0"><tr><th>Barang</th><th class="r">Harga</th><th class="r">Jml</th><th class="r">Total</th></tr>${db.detail
+        `<div class="dt"><div class="dt-meta"><span>${dt(t.waktu)}</span>${stBadge(t)}</div>${
+          sah(t) ? '' : '<p class="note" style="margin:0 0 10px">Transaksi ini gagal/batal, jadi tidak dihitung dalam omzet, laba, maupun jumlah penjualan.</p>'
+        }<div class="tw"><table class="dt-tb" style="min-width:0"><tr><th>Barang</th><th class="r">Harga</th><th class="r">Jml</th><th class="r">Total</th></tr>${db.detail
           .filter((d) => d.transaksi_id === id)
           .map(
             (d) =>
@@ -351,7 +351,7 @@ function onClick(e) {
           )
           .join(
             ''
-          )}</table></div><div class="li"><span>Total</span><b>${rp(t.total)}</b></div><div class="li"><span>Uang diterima</span><span>${rp(t.uang_diterima)}</span></div><div class="li"><span>Kembalian</span><span>${rp(t.kembalian)}</span></div>`
+          )}</table></div><div class="dt-sum"><div class="li"><span>Total</span><b class="dt-tot">${rp(t.total)}</b></div><div class="li"><span>Uang diterima</span><span>${rp(t.uang_diterima)}</span></div><div class="li"><span>Kembalian</span><span>${rp(t.kembalian)}</span></div></div></div>`
       );
     } else if (a === 'stgagal' || a === 'stberhasil') {
       // Ubah status transaksi: 'gagal' = dibatalkan (tidak dihitung), 'berhasil' = dipulihkan.
