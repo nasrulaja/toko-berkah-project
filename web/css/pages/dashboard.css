@@ -777,3 +777,15 @@ input.ro { background: var(--soft); color: var(--mt, #6b7a90); cursor: not-allow
 .pgn-n { width: 56px; min-height: 36px !important; padding: 0 6px; text-align: center; border: 1px solid var(--bd); border-radius: 10px; background: var(--card); color: var(--hd); font-weight: 600; -moz-appearance: textfield; }
 .pgn-n::-webkit-outer-spin-button, .pgn-n::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 @media (max-width: 640px) { .pgn { justify-content: center; } .pgn-i { width: 100%; text-align: center; } .pgn-c { margin: 0 auto; } }
+
+/* Detail transaksi (dialog) */
+.dt-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; font-size: 13px; color: var(--mt, #6b7a90); }
+.dt .dt-tb th:first-child, .dt .dt-tb td:first-child { text-align: left !important; }
+.dt-tb td:first-child { font-weight: 600; }
+.dt-sum { margin-top: 14px; padding: 4px 16px; border-radius: 14px; background: var(--soft, rgba(255,255,255,0.5)); border: 1px solid var(--bd); }
+.dt-sum .li { padding: 10px 0; align-items: center; }
+.dt-sum .li:first-child { border-top: 0; }
+.dt-sum .dt-tot { font-size: 18px; color: var(--hd, #092c4c); }
+/* Notifikasi: baris peringatan stok memakai ruang nomor kosong supaya ikon sejajar */
+.nno-k { visibility: hidden; }
+.nt .ntm { min-width: 74px; text-align: right; }
