@@ -49,12 +49,49 @@ function head(extra = {}) {
   };
 }
 
+/* ---------- Pesan galat berbahasa Indonesia ----------
+ * Galat mentah dari peramban / Supabase berbahasa Inggris ("Failed to fetch", "duplicate key ...").
+ * Semua yang tampil ke pengguna lewat sini; teks aslinya hanya dicatat di konsol untuk pengembang. */
+const POLA_GALAT = [
+  [/failed to fetch|networkerror|network request|load failed|fetch failed|err_internet|offline/i, 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.'],
+  [/abort/i, 'Permintaan dibatalkan.'],
+  [/timeout|timed out/i, 'Server terlalu lama menjawab. Coba lagi sebentar lagi.'],
+  [/duplicate key|already exists|23505|unique/i, 'Data tersebut sudah ada (duplikat).'],
+  [/foreign key|23503|still referenced/i, 'Data masih dipakai oleh data lain sehingga tidak bisa diubah atau dihapus.'],
+  [/not-null|null value|23502/i, 'Ada kolom wajib yang belum diisi.'],
+  [/row-level security|permission denied|jwt|42501|unauthori[sz]ed|forbidden|invalid api key/i, 'Tidak punya izin untuk tindakan ini. Coba masuk ulang.'],
+  [/column .*(does not exist|not found)|could not find|pgrst204|42703|schema cache/i, 'Struktur tabel di server belum sesuai (kolom tidak ditemukan).'],
+  [/relation .*does not exist|42p01|404/i, 'Tabel atau data yang dicari tidak ditemukan di server.'],
+  [/too many requests|429|rate limit/i, 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.'],
+  [/\b5\d\d\b|server error|bad gateway|unavailable/i, 'Server sedang bermasalah. Coba lagi sebentar lagi.'],
+  [/\b4\d\d\b|bad request|invalid|syntax/i, 'Permintaan ditolak server. Periksa isian lalu coba lagi.']
+];
+/** Ubah teks galat mentah menjadi kalimat Indonesia. | param: mentah (string) | return: string */
+function terjemahGalat(mentah) {
+  const m = String(mentah || '');
+  for (const [pola, teks] of POLA_GALAT) if (pola.test(m)) return teks;
+  return 'Terjadi kesalahan tak terduga. Coba lagi, dan hubungi pengembang bila terus berulang.';
+}
+/** Galat HTTP dari Supabase menjadi Error berbahasa Indonesia (teks asli hanya ke konsol). | return: Error */
+function galatHttp(status, isi, konteks) {
+  console.error('[Supabase]', konteks, status, isi);
+  const e = new Error(terjemahGalat(`${status} ${isi}`));
+  e.ramah = true;
+  return e;
+}
+/** Pesan Indonesia dari objek galat apa pun (Error peramban, galat server, atau string). | return: string */
+export function galat(e) {
+  if (e && e.ramah) return e.message;
+  console.error('[galat]', e);
+  return terjemahGalat(e && e.message ? e.message : e);
+}
+
 /** Mengambil satu tabel dari Supabase. | param: tabel (string), q (query string opsional) | return: array baris */
 async function get(tabel, q = 'select=*') {
   const res = await fetch(`${BASE}/${tabel}?${q}`, { headers: head() });
   if (!res.ok) {
     const t = await res.text().catch(() => '');
-    throw new Error(`${tabel}: ${res.status} ${t.slice(0, 200)}`);
+    throw galatHttp(res.status, t.slice(0, 200), tabel);
   }
   return res.json();
 }
@@ -73,7 +110,7 @@ async function insert(tabel, rows) {
     });
     if (!res.ok) {
       const t = await res.text().catch(() => '');
-      throw new Error(`simpan ${tabel}: ${res.status} ${t.slice(0, 300)}`);
+      throw galatHttp(res.status, t.slice(0, 300), 'simpan ' + tabel);
     }
   }
 }
@@ -271,7 +308,7 @@ async function tulis(metode, path, body, balik = false) {
   });
   if (!res.ok) {
     const t = await res.text().catch(() => '');
-    throw new Error(`${path.split('?')[0]}: ${res.status} ${t.slice(0, 200)}`);
+    throw galatHttp(res.status, t.slice(0, 200), path.split('?')[0]);
   }
   return balik ? res.json() : null;
 }
@@ -348,7 +385,7 @@ export async function simpanDB(data) {
 
     return { ok: true };
   } catch (e) {
-    return { ok: false, pesan: e.message || String(e) };
+    return { ok: false, pesan: galat(e) };
   }
 }
 
@@ -372,11 +409,11 @@ export async function simpanTutup(x) {
     });
     if (!res.ok) {
       const t = await res.text().catch(() => '');
-      return { ok: false, pesan: `${res.status} ${t.slice(0, 200)}` };
+      return { ok: false, pesan: galatHttp(res.status, t.slice(0, 200), 'tutup buku').message };
     }
     return { ok: true };
   } catch (e) {
-    return { ok: false, pesan: e.message || String(e) };
+    return { ok: false, pesan: galat(e) };
   }
 }
 
@@ -390,7 +427,7 @@ export async function ubahStatusTransaksi(id, status) {
     await tulis('PATCH', `transaksi?id=eq.${+id}`, { status: baru });
     return { ok: true };
   } catch (e) {
-    return { ok: false, pesan: e.message || String(e) };
+    return { ok: false, pesan: galat(e) };
   }
 }
 
@@ -398,11 +435,11 @@ export async function ubahStatusTransaksi(id, status) {
 export async function ujiKoneksi() {
   try {
     const res = await fetch(`${BASE}/produk?select=id&limit=1`, { headers: head() });
-    if (!res.ok) return { ok: false, pesan: `HTTP ${res.status}` };
+    if (!res.ok) return { ok: false, pesan: galatHttp(res.status, '', 'uji koneksi').message };
     const n = (await res.json()).length;
     return { ok: true, pesan: `Terhubung (${SUPA_URL.replace('https://', '')}), data terbaca: ${n} baris contoh` };
   } catch (e) {
-    return { ok: false, pesan: e.message || String(e) };
+    return { ok: false, pesan: galat(e) };
   }
 }
 
