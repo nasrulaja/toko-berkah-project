@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261210d';
+} from './pages.js?v=20261210f';
 
 const PG = {
   dashboard: { t: 'Beranda', s: '', html: dashboard },

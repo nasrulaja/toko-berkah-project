@@ -25,9 +25,9 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210b';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210b';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210d';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210d';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210f';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210f';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210f';
 
 let S = {};
 
@@ -1122,7 +1122,59 @@ export function panduan() {
     if (!formTanya) return;
 
     const SAPA = 'Halo! Saya asisten Toko Berkah. Tanya apa saja soal stok, produk, laporan, atau tutup buku.';
-    let riwayat = [];
+
+    /* Percakapan disimpan di perangkat (localStorage) supaya tidak hilang saat
+       pindah halaman, menggambar ulang, atau menutup tab. Hanya tombol reset
+       yang menghapusnya — sesuai permintaan pemilik toko. */
+    const KUNCI_CHAT = 'berkah_chat_ai';
+
+    /* Baca percakapan tersimpan. Rusak/aneh → mulai kosong, jangan error. */
+    const muatChat = () => {
+      try {
+        const isi = JSON.parse(localStorage.getItem(KUNCI_CHAT) || '[]');
+        if (!Array.isArray(isi)) return [];
+        return isi.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string');
+      } catch {
+        return [];
+      }
+    };
+
+    /* Simpan percakapan. Lampiran Excel tidak disimpan utuh (bisa ratusan
+       baris); cukup simpan resepnya, lalu disusun ulang dari db saat dimuat.
+       Gagal (mode privat/penuh) tidak boleh mengganggu chat. */
+    const simpanChat = (daftar) => {
+      try {
+        const ringkas = daftar.slice(-40).map((m) => {
+          if (!m || !m.lampiran) return m;
+          const { jenis, dari, sampai, batas, urut } = m.lampiran;
+          return { ...m, lampiran: { label: m.lampiran.label, jenis, dari, sampai, batas, urut } };
+        });
+        localStorage.setItem(KUNCI_CHAT, JSON.stringify(ringkas));
+      } catch {
+        /* penyimpanan penuh atau diblokir: chat tetap jalan di memori */
+      }
+    };
+
+    /* Susun ulang lampiran dari resep tersimpan. Bila datanya sudah tidak ada
+       (mis. produk dihapus), lampiran dilepas supaya tidak ada tombol mati. */
+    const hidupkanLampiran = (daftar) =>
+      daftar.map((m) => {
+        if (!m || !m.lampiran || !m.lampiran.jenis) return m;
+        try {
+          const data = susunLaporan(m.lampiran.jenis, {
+            dari: m.lampiran.dari,
+            sampai: m.lampiran.sampai,
+            batas: m.lampiran.batas,
+            urut: m.lampiran.urut
+          });
+          if (!data || data.kosong || !data.baris.length) return { ...m, lampiran: null };
+          return { ...m, lampiran: { data, label: m.lampiran.label } };
+        } catch {
+          return { ...m, lampiran: null };
+        }
+      });
+
+    let riwayat = hidupkanLampiran(muatChat());
     let sibuk = false;
 
     /* Samakan isi log dengan riwayat: satu balon per pesan. Dipakai saat halaman
@@ -1196,7 +1248,10 @@ export function panduan() {
       const tolak = saringTanya(q);
       if (tolak) {
         balon('a', tolak);
-        riwayat = []; // topik berganti: mulai percakapan baru
+        // Penolakan dicatat sebagai pesan biasa. Jangan mengosongkan riwayat:
+        // satu pertanyaan melenceng tidak boleh menghapus percakapan sebelumnya.
+        riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: tolak });
+        simpanChat(riwayat);
         setStatus('Siap membantu');
         sibuk = false;
         tombol.disabled = false;
@@ -1222,14 +1277,28 @@ export function panduan() {
                 : 'Maaf, tidak ada data pada periode itu, jadi berkasnya belum bisa dibuat. Coba rentang tanggal lain, ya.';
             balon('a', pesanKosong);
             riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: pesanKosong });
+            simpanChat(riwayat);
           } else {
             const label = `Unduh ${data.judul} (${data.baris.length} baris)`;
             const sapaan = `Siap, Bu/Pak. Berkas ${data.judul} sudah saya siapkan berisi ${data.baris.length} baris data. Silakan tekan tombol di bawah untuk mengunduhnya sebagai Excel.`;
             const b = balon('a', sapaan, { data, label });
             riwayat.push(
               { role: 'user', content: q },
-              { role: 'assistant', content: sapaan, lampiran: { data, label } }
+              {
+                role: 'assistant',
+                content: sapaan,
+                lampiran: {
+                  data,
+                  label,
+                  jenis: minta.jenis,
+                  dari: minta.dari,
+                  sampai: minta.sampai,
+                  batas: minta.batas,
+                  urut: minta.urut
+                }
+              }
             );
+            simpanChat(riwayat);
             // Minta model menambahkan satu kalimat ramah (opsional, tidak wajib).
             tanyaAI({ tanya: `Pengguna baru saja dibuatkan berkas Excel "${data.judul}". Balas satu kalimat sopan singkat.`, konteks: konteksAI, riwayat })
               .then((tambahan) => {
@@ -1238,6 +1307,7 @@ export function panduan() {
                 if (span) span.textContent = tambahan;
                 const item = riwayat[riwayat.length - 1];
                 if (item && item.lampiran) item.content = tambahan;
+                simpanChat(riwayat);
               })
               .catch(() => {
                 /* balasan cadangan sudah tampil; abaikan */
@@ -1254,6 +1324,7 @@ export function panduan() {
         tunggu.remove();
         balon('a', jawab);
         riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: jawab });
+        simpanChat(riwayat);
         setStatus('Siap membantu');
       } catch (err) {
         tunggu.remove();
@@ -1286,7 +1357,8 @@ export function panduan() {
     if (tombolReset)
       tombolReset.onclick = () => {
         if (sibuk) return;
-        riwayat = [];
+        riwayat = [{ role: 'assistant', content: SAPA }];
+        simpanChat(riwayat);
         kosongkan();
         balon('a', SAPA);
         setStatus('Percakapan baru');
