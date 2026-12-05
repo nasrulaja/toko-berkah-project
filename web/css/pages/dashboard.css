@@ -798,3 +798,18 @@ input.ro { background: var(--soft); color: var(--mt, #6b7a90); cursor: not-allow
   .card > .ch:has(> .nact) .nact .flt > * { width: 100%; }
   .card > .ch:has(> .nact) .nact .btn { width: 100%; }
 }
+
+/* Notifikasi: baris datar (bukan kartu bertumpuk) — satu garis tipis antarbaris, tanpa bayangan/blur ganda */
+:root:not([data-theme='dark']) .card .nt {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--bd);
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root:not([data-theme='dark']) .card .nt:hover { background: rgba(255, 255, 255, 0.55); }
+:root:not([data-theme='dark']) .card .nt.nw { background: color-mix(in srgb, var(--p) 7%, transparent); }
+:root:not([data-theme='dark']) .card .nt-warn { background: color-mix(in srgb, var(--bad) 8%, transparent); }
+:root:not([data-theme='dark']) .card .nt:last-child { border-radius: 0 0 var(--r, 24px) var(--r, 24px); }
