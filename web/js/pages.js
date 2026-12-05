@@ -25,7 +25,7 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { kunciAI, simpanKunci, hapusKunci, tanyaAI, saringTanya } from './core/ai.js?v=20261205r';
+import { kunciAI, simpanKunci, hapusKunci, tanyaAI, saringTanya } from './core/ai.js?v=20261206a';
 
 let S = {};
 
