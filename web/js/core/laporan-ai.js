@@ -6,7 +6,22 @@
    Jadi berkas yang diunduh selalu cocok dengan isi aplikasi.
    ========================================================================== */
 
-import { db, sah } from './db.js';
+import { db, sah } from './db.js?v=20261204a';
+
+/* Versi di atas HARUS sama dengan yang dipakai pages.js/app.js. Bila berbeda,
+   browser memuat db.js sebagai modul kedua dengan variabel db sendiri yang
+   tidak pernah diisi load(), sehingga db tetap undefined dan laporan gagal
+   dengan galat "Cannot read properties of undefined". */
+
+/** Pastikan data sudah termuat sebelum menyusun laporan. | param: - | return: true bila siap */
+const siap = () =>
+  !!db &&
+  Array.isArray(db.tutup) &&
+  Array.isArray(db.produk) &&
+  Array.isArray(db.kategori) &&
+  Array.isArray(db.transaksi) &&
+  Array.isArray(db.mutasi);
+
 
 /** Nama kategori dari id. | param: id | return: string */
 const namaKategori = (id) => (db.kategori.find((k) => k.id == id) || {}).nama || '-';
@@ -41,6 +56,9 @@ export function tglPanjang(s) {
  */
 export function susunLaporan(jenis, opsi = {}) {
   const { dari = '', sampai = '' } = opsi;
+  /* Data belum termuat: kembalikan laporan kosong, bukan galat teknis.
+     Tanpa ini, db yang masih undefined membuat seluruh halaman gagal. */
+  if (!siap()) return { judul: 'Data belum siap', kolom: [], baris: [], ket: [], kosong: true };
   const hasil = susunInti(jenis, dari, sampai);
   return potong(hasil, opsi.batas, opsi.urut);
 }

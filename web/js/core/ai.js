@@ -233,7 +233,25 @@ export async function tanyaAI({ tanya, konteks, riwayat = [] }) {
     return PENOLAKAN;
   }
   if (keluarJalur(bersih)) return PENOLAKAN;
-  return bersih;
+  return rapikan(bersih);
+}
+
+/**
+ * Bersihkan sisa penanda Markdown dari jawaban model.
+ * Aturan di prompt saja tidak cukup: model tetap kadang mengirim "**tebal**",
+ * "# Judul", atau "`kode`". Teks ini ditampilkan apa adanya, jadi penandanya
+ * harus dibuang di sini. | param: teks (string) | return: string
+ */
+function rapikan(teks) {
+  return String(teks || '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/(^|\s)\*([^*\n]+)\*/g, '$1$2')
+    .replace(/(^|\s)__([^_\n]+)__/g, '$1$2')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*]\s+/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /**
@@ -268,7 +286,7 @@ function jawabCadangan(tanya, konteks) {
       .replace(/^T:\s*/, '')
       .replace(/\s*J:\s*/, ' — ')
       .replace(/^\d+\.\s*/, '');
-    return isi.trim();
+    return rapikan(isi);
   }
 
   // Tidak ada yang cocok: arahkan ke halaman yang tepat tanpa mengarang.
