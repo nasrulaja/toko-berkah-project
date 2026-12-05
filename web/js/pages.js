@@ -25,9 +25,9 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210b';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210g';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210g';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210g';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210h';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210h';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210h';
 
 let S = {};
 
@@ -1157,6 +1157,12 @@ export function panduan() {
 
     /* Susun ulang lampiran dari resep tersimpan. Bila datanya sudah tidak ada
        (mis. produk dihapus), lampiran dilepas supaya tidak ada tombol mati. */
+    /* Kalimat pengantar berkas Excel. Dipakai saat berkas dibuat DAN saat
+       riwayat dimuat ulang, supaya kalimat lama yang tersimpan di browser
+       tidak muncul terus setelah teksnya diperbaiki. */
+    const kalimatBerkas = (data) =>
+      `Berkas ${data.judul} sudah siap, berisi ${data.baris.length} baris data. Tekan tombol di bawah untuk mengunduhnya sebagai Excel.`;
+
     const hidupkanLampiran = (daftar) =>
       daftar.map((m) => {
         if (!m || !m.lampiran || !m.lampiran.jenis) return m;
@@ -1168,7 +1174,8 @@ export function panduan() {
             urut: m.lampiran.urut
           });
           if (!data || data.kosong || !data.baris.length) return { ...m, lampiran: null };
-          return { ...m, lampiran: { data, label: m.lampiran.label } };
+          // Teks ikut disusun ulang, bukan memakai kalimat yang tersimpan.
+          return { ...m, content: kalimatBerkas(data), lampiran: { data, label: m.lampiran.label } };
         } catch {
           return { ...m, lampiran: null };
         }
@@ -1273,14 +1280,14 @@ export function panduan() {
           if (data.kosong) {
             const pesanKosong =
               minta.jenis === 'menipis'
-                ? 'Kabar baik, Bu/Pak. Saat ini tidak ada produk yang stoknya menipis, jadi belum ada berkas yang bisa dibuat.'
+                ? 'Kabar baik. Saat ini tidak ada produk yang stoknya menipis, jadi belum ada berkas yang bisa dibuat.'
                 : 'Maaf, tidak ada data pada periode itu, jadi berkasnya belum bisa dibuat. Coba rentang tanggal lain, ya.';
             balon('a', pesanKosong);
             riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: pesanKosong });
             simpanChat(riwayat);
           } else {
             const label = `Unduh ${data.judul} (${data.baris.length} baris)`;
-            const sapaan = `Siap, Bu/Pak. Berkas ${data.judul} sudah saya siapkan berisi ${data.baris.length} baris data. Silakan tekan tombol di bawah untuk mengunduhnya sebagai Excel.`;
+            const sapaan = kalimatBerkas(data);
             const b = balon('a', sapaan, { data, label });
             riwayat.push(
               { role: 'user', content: q },
@@ -1299,19 +1306,11 @@ export function panduan() {
               }
             );
             simpanChat(riwayat);
-            // Minta model menambahkan satu kalimat ramah (opsional, tidak wajib).
-            tanyaAI({ tanya: `Pengguna baru saja dibuatkan berkas Excel "${data.judul}". Balas satu kalimat sopan singkat.`, konteks: konteksAI, riwayat })
-              .then((tambahan) => {
-                if (!tambahan || tambahan === PENOLAKAN) return;
-                const span = b.querySelector('span');
-                if (span) span.textContent = tambahan;
-                const item = riwayat[riwayat.length - 1];
-                if (item && item.lampiran) item.content = tambahan;
-                simpanChat(riwayat);
-              })
-              .catch(() => {
-                /* balasan cadangan sudah tampil; abaikan */
-              });
+            /* Sengaja TIDAK meminta model menulis ulang kalimat di atas.
+               Kalimat itu sudah pasti benar (nama berkas + jumlah baris dari
+               data asli). Jawaban model hanya akan menimpanya dengan teks yang
+               bisa mengandung "Bu/Pak", janji yang tidak ada, atau Markdown —
+               dan itu persis yang dulu terjadi. */
           }
           setStatus('Siap membantu');
           sibuk = false;
@@ -1334,7 +1333,7 @@ export function panduan() {
         console.error('Tanya AI gagal:', err);
         const b = balon(
           'a',
-          'Maaf, Bu/Pak, permintaannya belum bisa saya proses. Coba ulangi sekali lagi, atau pakai kalimat lain.'
+          'Maaf, permintaannya belum bisa saya proses. Coba ulangi sekali lagi, atau pakai kalimat lain.'
         );
         b.classList.add('galat');
         setStatus('Gagal menjawab');
