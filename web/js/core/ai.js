@@ -191,7 +191,9 @@ export async function tanyaAI({ tanya, konteks, riwayat = [] }) {
     max_tokens: 400,
     messages: [
       { role: 'system', content: sistem },
-      ...riwayat.slice(-4),
+      // Penolakan baku tidak perlu dikirim balik ke model: isinya bukan
+      // percakapan, dan bisa memancing model meniru gaya menolak.
+      ...riwayat.filter((m) => m && m.content !== PENOLAKAN).slice(-4),
       { role: 'user', content: String(tanya || '').slice(0, 600) }
     ]
   };
