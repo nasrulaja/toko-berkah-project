@@ -89,11 +89,82 @@ function eksporKartu(btn) {
   const ok = unduhXls(judul.replace(/\s*\(\d+.*?\)\s*$/, ''), data.kolom, data.baris);
   toast(ok ? `${data.baris.length} baris diunduh sebagai Excel` : 'Gagal membuat berkas Excel');
 }
+/* ---- Pilihan unduhan Excel ----
+   Tombol Excel membuka jendela pilihan (periode + status) untuk tabel yang punya data bertanggal.
+   Isinya dibuat dengan menggambar halaman sungguhan secara tersembunyi memakai pilihan itu, lalu tabelnya
+   dibaca — jadi hasil unduhan selalu sama dengan yang tampil bila filter yang sama dipasang di layar.
+   Bawaan jendela = filter yang sedang aktif di halaman, sehingga cukup menekan "Unduh". */
+const OPSI_XLS = () => ({
+  'Riwayat Transaksi': {
+    fn: transaksi,
+    k: { p: 'tp', d: 'tpDari', s: 'tpSampai', st: 'ts' },
+    status: [['', 'Semua status'], ['berhasil', 'Berhasil'], ['gagal', 'Gagal']]
+  },
+  'Tutup Buku': {
+    fn: hasilTutupBuku,
+    k: { p: 'tbp', d: 'tbDari', s: 'tbSampai', st: 'tbs' },
+    status: [['', 'Semua status'], ['sesuai', 'Sesuai'], ['selisih', 'Ada selisih']]
+  },
+  'Laporan Transaksi Terbanyak': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } },
+  'Laporan Produk Terlaris': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } }
+});
+
+function dialogXls(btn) {
+  const nama = btn.dataset.xls,
+    cfg = OPSI_XLS()[nama];
+  if (!cfg) return eksporKartu(btn);
+  const { k } = cfg,
+    opsi = opsiPeriode(),
+    tetap = opsi.filter(([x]) => !String(x).startsWith('bl:')),
+    bulan = opsi.filter(([x]) => String(x).startsWith('bl:')),
+    p0 = S[k.p] === 'rentang' || opsi.some(([x]) => x === S[k.p]) ? S[k.p] : 'semua',
+    st0 = S[k.st] || '',
+    o = ([v, l]) => `<option value="${v}"${v === p0 ? ' selected' : ''}>${l}</option>`;
+  modal(
+    'Unduh Excel',
+    `<p class="note" style="margin:0 0 12px">Pilih data yang mau diunduh. Bawaannya mengikuti filter yang sedang aktif di halaman.</p>
+    <div class="fg"><label for="xp">Periode</label><select id="xp" name="p"><optgroup label="Periode cepat">${tetap.map(o).join('')}</optgroup>${bulan.length ? `<optgroup label="Per bulan">${bulan.map(o).join('')}</optgroup>` : ''}<option value="rentang"${p0 === 'rentang' ? ' selected' : ''}>Pilih tanggal…</option></select></div>
+    <div class="fg" id="xr" ${p0 === 'rentang' ? '' : 'hidden'}><label>Rentang tanggal</label><span class="rgx on" style="display:flex"><input type="date" name="d" value="${esc(S[k.d] || '')}" max="${hariIniKunci()}" aria-label="Tanggal mulai"><span class="rgx-s">s/d</span><input type="date" name="s" value="${esc(S[k.s] || '')}" max="${hariIniKunci()}" aria-label="Tanggal akhir"></span></div>
+    ${cfg.status ? `<div class="fg"><label for="xs">Status</label><select id="xs" name="st">${cfg.status.map(([v, l]) => `<option value="${v}"${v === st0 ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}`,
+    'Unduh',
+    (f) => {
+      if (f.p === 'rentang' && !f.d && !f.s) {
+        toast('Pilih tanggal dulu');
+        return false;
+      }
+      const simpanS = {};
+      Object.values(k).forEach((x) => (simpanS[x] = S[x]));
+      let data = null;
+      try {
+        S[k.p] = f.p;
+        S[k.d] = f.p === 'rentang' ? f.d : '';
+        S[k.s] = f.p === 'rentang' ? f.s : '';
+        if (k.st) S[k.st] = f.st || '';
+        const doc = new DOMParser().parseFromString(cfg.fn(), 'text/html');
+        const tombol = [...doc.querySelectorAll('[data-xls]')].find((x) => x.dataset.xls === nama);
+        data = tabelKeData(tombol ? tombol.closest('.card') : null);
+      } finally {
+        Object.entries(simpanS).forEach(([x, v]) => (S[x] = v));
+        setTimeout(() => shellRef && shellRef(), 60); // gambar ulang halaman asli dengan filter aslinya
+      }
+      if (!data) {
+        toast('Tidak ada data pada pilihan ini');
+        return false;
+      }
+      const ok = unduhXls(nama, data.kolom, data.baris);
+      toast(ok ? `${data.baris.length} baris diunduh sebagai Excel` : 'Gagal membuat berkas Excel');
+    }
+  );
+  const ps = $('#xp'),
+    xr = $('#xr');
+  if (ps && xr) ps.onchange = () => (xr.hidden = ps.value !== 'rentang');
+}
+
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-xls]');
   if (b) {
     e.preventDefault();
-    eksporKartu(b);
+    dialogXls(b);
   }
 });
 
