@@ -78,3 +78,4 @@ body.scn-on { overflow: hidden; }
 .card > .ch:has(> .ch-baris) > .flt > select { min-width: 160px; }
 /* Tombol aksi di sel tabel: beri jarak antartombol */
 td > .btn.sm + .btn.sm { margin-left: 8px; }
+.pindai-ik.inf { position: absolute; width: 24px; height: 24px; margin: 0; background: transparent; border-radius: 8px; }
