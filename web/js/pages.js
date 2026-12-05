@@ -25,9 +25,9 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210b';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210f';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210f';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210f';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210g';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210g';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210g';
 
 let S = {};
 
@@ -1328,7 +1328,14 @@ export function panduan() {
         setStatus('Siap membantu');
       } catch (err) {
         tunggu.remove();
-        const b = balon('a', err.message || 'Gagal memanggil AI.');
+        /* Jangan pernah tampilkan pesan galat teknis ke pemilik toko
+           (mis. "Cannot read properties of undefined"). Cukup kalimat yang
+           bisa ditindaklanjuti; rinciannya dicatat di konsol untuk diperiksa. */
+        console.error('Tanya AI gagal:', err);
+        const b = balon(
+          'a',
+          'Maaf, Bu/Pak, permintaannya belum bisa saya proses. Coba ulangi sekali lagi, atau pakai kalimat lain.'
+        );
         b.classList.add('galat');
         setStatus('Gagal menjawab');
       } finally {
