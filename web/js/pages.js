@@ -750,11 +750,9 @@ export function dashboard() {
     nmHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
     ringkasJam = [
       ['Jam tersibuk', tj ? String(tj[0]).padStart(2, '0') + '.00' : '-'],
-      ['Hari tersibuk', th ? nmHari[th[0]] : '-'],
+      ['Hari tersibuk', th ? nmHari[th[0]] + '<i>' + th[1] + ' transaksi</i>' : '-', `Hari dalam seminggu dengan transaksi terbanyak: semua transaksi pada hari yang sama dijumlahkan selama ${range} hari terakhir. Grafik di atas per jam, jadi harinya tidak terlihat di sana.`],
       ['Rata-rata / hari', tglSet.size ? (trxSah.length / tglSet.size).toFixed(1).replace('.', ',') + '<i>transaksi</i>' : '-', `Jumlah transaksi dibagi jumlah hari yang ada transaksinya (${range} hari terakhir). Hari tanpa transaksi tidak dihitung, jadi bisa lebih tinggi dari rata-rata per hari kalender.`]
     ];
-  // kartu stok: bila tidak ada yang menipis, tampilkan 5 produk dengan stok paling sedikit
-  const sedikit = L.length ? L : [...db.produk].sort((a, b) => a.stok / Math.max(a.stok_minimum, 1) - b.stok / Math.max(b.stok_minimum, 1)).slice(0, 5);
   return `<div class="dash">
   <div class="ban"><span class="ban-ic ${first ? '' : 'ok'}">${ico(first ? 'alert' : 'trend')}</span><span class="ban-t"><b class="ban-h">${sapa}, Toko Berkah</b><span class="ban-s">${
     first
@@ -781,16 +779,6 @@ export function dashboard() {
             `<div class="tp"><span class="rk">${i + 1}</span><div class="tp-b"><div class="tp-h"><b>${esc(prod(x.id)?.nama || x.nama)}</b><span>${x.q} terjual</span></div><div class="bar"><i style="width:${Math.round((x.q / bmax) * 100)}%"></i></div><small>${rp(x.v)}</small></div></div>`
         )
         .join('') || empty('Belum ada penjualan', 'Produk terlaris tampil setelah ada transaksi.')
-    }</div></div>
-    <div class="card"><div class="ch"><h4>Stok Menipis</h4><a href="#stok-menipis?ke=t-menipis" class="btn sm">Selengkapnya</a></div><div class="cb">${
-      (L.length ? '' : '<p class="note ok">Semua stok aman. Produk dengan stok paling sedikit:</p>') +
-      sedikit
-        .slice(0, 5)
-        .map((p) => {
-          const pc = Math.max(4, Math.min(100, Math.round((p.stok / Math.max(p.stok_minimum, 1)) * 100)));
-          return `<div class="ls"><div class="ls-h"><b>${esc(p.nama)}</b><span class="b ${p.stok <= 0 ? 'r' : L.length ? 'o' : 'g'}">${p.stok <= 0 ? 'Habis' : p.stok + ' tersisa'}</span></div><div class="bar ${p.stok <= 0 ? 'bad' : L.length ? 'warn' : ''}"><i style="width:${Math.min(100, pc)}%"></i></div><small>Minimum ${p.stok_minimum}${L.length ? '' : ' · ' + packTxt(p)}</small></div>`;
-        })
-        .join('') || empty('Belum ada produk', 'Tambahkan produk lebih dulu.')
     }</div></div>
     <div class="card"><div class="ch"><h4>Jam Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam.</p><div class="mini">${ringkasJam.map(([l, v, h]) => `<div><span>${l}${h ? tip(h) : ''}</span><b>${v}</b></div>`).join('')}</div>${top3Jam.map(([h, c]) => `<div class="tp" style="margin-top:12px"><span class="rk">${String(h).padStart(2, '0')}</span><div class="tp-b"><div class="tp-h"><b>Pukul ${String(h).padStart(2, '0')}.00</b><span>${c} transaksi</span></div><div class="bar"><i style="width:${Math.round((c / maxJam) * 100)}%"></i></div></div></div>`).join('')}</div></div>
   </div>
