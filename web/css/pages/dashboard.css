@@ -256,7 +256,7 @@
 }
 .dgrid3 {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 16px;
 }
@@ -612,6 +612,12 @@
   .dgrid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .dgrid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dgrid3 > .card:last-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 640px) {
   .kpis,
@@ -813,3 +819,4 @@ input.ro { background: var(--soft); color: var(--mt, #6b7a90); cursor: not-allow
 :root:not([data-theme='dark']) .card .nt.nw { background: color-mix(in srgb, var(--p) 7%, transparent); }
 :root:not([data-theme='dark']) .card .nt-warn { background: color-mix(in srgb, var(--bad) 8%, transparent); }
 :root:not([data-theme='dark']) .card .nt:last-child { border-radius: 0 0 var(--r, 24px) var(--r, 24px); }
+.mini.mini-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
