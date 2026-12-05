@@ -899,7 +899,7 @@ export function notifikasi() {
     .join('')}</select></div><button class="btn" id="nread" ${
     ev.some((e) => baru(e)) ? '' : 'disabled'
   }>Tandai semua dibaca</button><button class="btn bd" id="nclear" ${ev.length ? '' : 'disabled'}>Hapus semua</button></div></div>
-  ${lowN ? `<a class="nt nt-warn" href="#stok-menipis"><span class="nno nno-k" aria-hidden="true"></span><span class="nic r">${ico('alert')}</span><span class="ntx"><b>${lowN} produk stok menipis</b> perlu diisi ulang.</span><span class="ntm">Lihat</span></a>` : ''}
+  ${lowN ? `<a class="nt nt-warn" href="#stok-menipis"><span class="nno nno-k" aria-hidden="true">!</span><span class="nic r">${ico('alert')}</span><span class="ntx"><b>${lowN} produk stok menipis</b> perlu diisi ulang.</span><span class="ntm">Lihat</span></a>` : ''}
   ${
     list.length
       ? `<div class="nlist" id="nlist" data-size="10">${list
