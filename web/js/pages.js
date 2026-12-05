@@ -25,6 +25,7 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
+import { kunciAI, simpanKunci, hapusKunci, tanyaAI } from './core/ai.js?v=20261205p';
 
 let S = {};
 
@@ -1093,6 +1094,18 @@ export function panduan() {
     'Alat pemindai bisa dipindai dari halaman mana pun, tanpa membuka jendela apa pun.'
   ];
   const kecil = (x) => esc(x.join(' ')).toLowerCase();
+  // Konteks untuk AI: seluruh isi panduan, dirangkai jadi satu teks supaya jawabannya
+  // hanya bersumber dari sini (bukan karangan model).
+  const konteksAI = [
+    'LANGKAH:',
+    ...langkah.map(([, tt, d], i) => `${i + 1}. ${tt}: ${d}`),
+    'ISTILAH:',
+    ...istilah.map(([tt, d]) => `- ${tt}: ${d}`),
+    'TANYA JAWAB:',
+    ...tanya.map(([q, a]) => `- T: ${q} J: ${a}`),
+    'KIAT:',
+    ...tips.map((x) => '- ' + x.replace(/<[^>]*>/g, ''))
+  ].join('\n');
   setTimeout(() => {
     const kotak = $('#pdcari');
     if (!kotak) return;
@@ -1120,12 +1133,84 @@ export function panduan() {
         document.getElementById(a.dataset.pd)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
     });
+
+    /* --- Asisten AI (opsional): kunci disimpan di perangkat ini, bukan di kode --- */
+    const panel = $('#p-ai');
+    if (!panel) return;
+    const formKey = $('#p-key'),
+      inputKey = $('#p-key-in'),
+      formTanya = $('#p-tanya'),
+      inputTanya = $('#p-q'),
+      log = $('#p-log'),
+      tombol = $('#p-kirim');
+    const aturPanel = () => {
+      const ada = !!kunciAI();
+      formKey.hidden = ada;
+      formTanya.hidden = !ada;
+      $('#p-lupa').hidden = !ada;
+    };
+    aturPanel();
+
+    formKey.onsubmit = (e) => {
+      e.preventDefault();
+      const v = inputKey.value.trim();
+      if (!v) return toast('Kunci API masih kosong');
+      if (!simpanKunci(v)) return toast('Perangkat ini tidak mengizinkan penyimpanan');
+      inputKey.value = '';
+      aturPanel();
+      toast('Kunci tersimpan di perangkat ini');
+      inputTanya.focus();
+    };
+    $('#p-lupa').onclick = () => {
+      hapusKunci();
+      aturPanel();
+      log.innerHTML = '';
+      toast('Kunci dihapus dari perangkat ini');
+    };
+
+    const tambah = (peran, teks) => {
+      const d = document.createElement('div');
+      d.className = 'p-msg ' + peran;
+      d.textContent = teks;
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+      return d;
+    };
+    const riwayat = [];
+    formTanya.onsubmit = async (e) => {
+      e.preventDefault();
+      const q = inputTanya.value.trim();
+      if (!q) return;
+      inputTanya.value = '';
+      tambah('q', q);
+      const nunggu = tambah('a', 'Sedang mencari di panduan…');
+      nunggu.classList.add('nunggu');
+      tombol.disabled = true;
+      try {
+        const jawab = await tanyaAI({ tanya: q, konteks: konteksAI, riwayat });
+        nunggu.classList.remove('nunggu');
+        nunggu.textContent = jawab;
+        riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: jawab });
+      } catch (err) {
+        nunggu.classList.remove('nunggu');
+        nunggu.classList.add('galat');
+        nunggu.textContent = err.message || 'Gagal memanggil AI.';
+      } finally {
+        tombol.disabled = false;
+        inputTanya.focus();
+      }
+    };
   }, 0);
   return `<div class="card pd-hero"><div class="cb">
     <h3 class="pd-jd">Panduan Toko Berkah</h3>
     <p class="pd-sb">Cara memakai aplikasi, arti istilah, dan jawaban pertanyaan yang sering muncul.</p>
     <div class="pd-cari"><span aria-hidden="true">${ico('cari')}</span><input id="pdcari" type="search" placeholder="Cari panduan, istilah, atau pertanyaan…" aria-label="Cari panduan" autocomplete="off"></div>
-    <div class="pd-nav"><button type="button" data-pd="pd-mulai">${langkah.length} langkah</button><button type="button" data-pd="pd-istilah">${istilah.length} istilah</button><button type="button" data-pd="pd-tanya">${tanya.length} pertanyaan</button><button type="button" data-pd="pd-tips">Kiat</button></div>
+    <div class="pd-nav"><button type="button" data-pd="pd-mulai">${langkah.length} langkah</button><button type="button" data-pd="pd-istilah">${istilah.length} istilah</button><button type="button" data-pd="pd-tanya">${tanya.length} pertanyaan</button><button type="button" data-pd="pd-tips">Kiat</button><button type="button" data-pd="p-ai">Tanya AI</button></div>
+  </div></div>
+  <div class="card pd-bagian" id="p-ai"><div class="ch"><h4>Tanya AI ${tip('Asisten ini menjawab hanya berdasarkan isi panduan di halaman ini. Kunci API disimpan di perangkat ini saja, tidak ikut terkirim ke internet atau ke repo.')}</h4><button type="button" class="btn sm" id="p-lupa" hidden>Hapus kunci</button></div><div class="cb">
+    <form id="p-key" class="p-key" autocomplete="off"><label for="p-key-in">Kunci API Groq</label><div class="p-key-b"><input id="p-key-in" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false"><button class="btn bp" type="submit">Simpan</button></div><small>Kunci disimpan di perangkat ini (bukan di kode), jadi aman walau web ini terbuka untuk umum. Dapatkan kunci gratis di console.groq.com/keys. Isi ulang bila memakai perangkat lain.</small></form>
+    <form id="p-tanya" hidden autocomplete="off"><div class="p-key-b"><input id="p-q" type="text" placeholder="Misal: bagaimana cara menambah stok?" autocomplete="off" aria-label="Pertanyaan untuk AI"><button class="btn bp" type="submit" id="p-kirim">Tanya</button></div></form>
+    <div id="p-log" class="p-log" role="log" aria-live="polite"></div>
   </div></div>
   <div class="card pd-bagian" id="pd-mulai"><div class="ch"><h4>Mulai dari mana?</h4></div><div class="cb gd">${langkah
     .map(([ic, tt, d, h], i) => `<a class="gd-i" href="${h}" data-t="${kecil([tt, d])}"><span class="gd-n">${i + 1}</span><span class="nic">${ico(ic)}</span><span><b>${tt}</b><small>${d}</small></span></a>`)
