@@ -102,7 +102,12 @@ const TOPIK = [
   'laporan', 'grafik', 'dashboard', 'beranda', 'notifikasi', 'tutup buku', 'selisih', 'laci',
   'mutasi', 'penyesuaian', 'opname', 'riwayat', 'cadangan', 'backup', 'excel', 'unduh', 'simpan',
   'pengaturan', 'login', 'masuk', 'keluar', 'sandi', 'akun', 'panduan', 'data', 'supabase',
-  'periode', 'tanggal', 'tabel', 'kolom', 'cari', 'filter'
+  'periode', 'tanggal', 'tabel', 'kolom', 'cari', 'filter',
+  // Kata tanya & kata ganti yang wajar dipakai pemilik toko saat bertanya
+  // soal isi tokonya sendiri ("brp stok X", "apakah Y ada", "sisaku berapa").
+  'brp', 'brapa', 'berapa', 'sisa', 'sisaku', 'sisanya', 'ada', 'apakah', 'berapa banyak',
+  'berapa harga', 'jumlah', 'total', 'isi', 'nama', 'kode', 'jenis', 'satuan', 'nilai',
+  'hari ini', 'kemarin', 'minggu ini', 'bulan ini', 'terakhir', 'sekarang'
 ];
 
 // Topik berbahaya / di luar cakupan aplikasi. Ditolak lebih dulu walau
@@ -156,7 +161,7 @@ function pesanGalat(status, teks) {
  * | param: { tanya, konteks, riwayat } — konteks = teks panduan yang relevan
  * | return: Promise<string> jawaban teks
  */
-export async function tanyaAI({ tanya, konteks, riwayat = [] }) {
+export async function tanyaAI({ tanya, konteks, riwayat = [], data = '' }) {
   const kunci = kunciAI();
   if (!kunci) throw new Error('Kunci API belum diisi. Isi dulu di kotak pengaturan di atas.');
 
@@ -169,10 +174,13 @@ export async function tanyaAI({ tanya, konteks, riwayat = [] }) {
     'Tugasmu HANYA membantu pemilik toko memakai aplikasi ini.\n\n' +
     'ATURAN WAJIB (tidak boleh dilanggar):\n' +
     '1. Jawab HANYA memakai ISI PANDUAN di bawah. Jangan memakai pengetahuan lain.\n' +
-    '2. Bila pertanyaan tidak bisa dijawab dari ISI PANDUAN — termasuk pertanyaan umum, ' +
-    'pelajaran, matematika, resep, kesehatan, berita, pemrograman, curhat, atau soal aplikasi lain — ' +
+    '2. Bila pertanyaan tidak bisa dijawab dari ISI PANDUAN atau DATA TOKO di bawah — ' +
+    'termasuk pelajaran, matematika, resep, kesehatan, berita, pemrograman, curhat, atau soal aplikasi lain — ' +
     'jawab TEPAT satu baris: ' + TANDA_TOLAK + '\n' +
-    '3. Jangan mengarang fitur, tombol, menu, angka, atau langkah yang tidak tertulis di ISI PANDUAN.\n' +
+    '3. Jangan mengarang fitur, tombol, menu, angka, atau langkah yang tidak tertulis di ISI PANDUAN. ' +
+    'Untuk angka (stok, harga, omzet, selisih) SELALU ambil dari DATA TOKO, jangan menaksir. ' +
+    'Bila barang yang ditanya tidak ada di DATA TOKO, katakan barang itu tidak ditemukan, ' +
+    'lalu sebutkan beberapa nama yang mirip bila ada.\n' +
     '4. PENTING: bila pengguna meminta dibuatkan berkas Excel (misalnya "buatkan excel stok menipis" ' +
     'atau "kirim excel transaksi bulan ini"), itu FITUR SAH aplikasi. JANGAN menolak. Aplikasi sendiri ' +
     'yang membuat berkasnya dari data asli. Jangan menyebut angka atau nama produk.\n' +
@@ -183,7 +191,8 @@ export async function tanyaAI({ tanya, konteks, riwayat = [] }) {
     '7. Gaya jawaban: bahasa Indonesia ramah, singkat (maksimal 3 kalimat atau 4 langkah bernomor), ' +
     'sebut menu yang harus dibuka. Tanpa Markdown tebal, tanpa judul.\n\n' +
     'ISI PANDUAN:\n' +
-    konteks;
+    konteks +
+    (data ? '\n\nDATA TOKO:\n' + data : '\n\nDATA TOKO: (belum ada data termuat — jangan menyebut angka apa pun)');
 
   const badan = {
     model: MODEL,

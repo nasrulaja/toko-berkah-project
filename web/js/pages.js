@@ -25,9 +25,10 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210b';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210h';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210h';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210h';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210i';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210i';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210i';
+import { ringkasData } from './core/ai-data.js?v=20261210i';
 
 let S = {};
 
@@ -1319,7 +1320,7 @@ export function panduan() {
           return;
         }
 
-        const jawab = await tanyaAI({ tanya: q, konteks: konteksAI, riwayat });
+        const jawab = await tanyaAI({ tanya: q, konteks: konteksAI, riwayat, data: ringkasData(q) });
         tunggu.remove();
         balon('a', jawab);
         riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: jawab });
