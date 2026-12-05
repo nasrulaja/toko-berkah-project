@@ -158,10 +158,10 @@ function pesanGalat(status, teks) {
 
 /**
  * Tanya AI berdasarkan isi panduan.
- * | param: { tanya, konteks, riwayat } — konteks = teks panduan yang relevan
+ * | param: { tanya, konteks, riwayat, dataToko } — konteks = teks panduan yang relevan
  * | return: Promise<string> jawaban teks
  */
-export async function tanyaAI({ tanya, konteks, riwayat = [], data = '' }) {
+export async function tanyaAI({ tanya, konteks, riwayat = [], dataToko = '' }) {
   const kunci = kunciAI();
   if (!kunci) throw new Error('Kunci API belum diisi. Isi dulu di kotak pengaturan di atas.');
 
@@ -192,7 +192,7 @@ export async function tanyaAI({ tanya, konteks, riwayat = [], data = '' }) {
     'sebut menu yang harus dibuka. Tanpa Markdown tebal, tanpa judul.\n\n' +
     'ISI PANDUAN:\n' +
     konteks +
-    (data ? '\n\nDATA TOKO:\n' + data : '\n\nDATA TOKO: (belum ada data termuat — jangan menyebut angka apa pun)');
+    (dataToko ? '\n\nDATA TOKO:\n' + dataToko : '\n\nDATA TOKO: (belum ada data termuat — jangan menyebut angka apa pun)');
 
   const badan = {
     model: MODEL,
