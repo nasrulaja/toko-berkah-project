@@ -41,12 +41,16 @@ const attr = (s) =>
    labels  : label sumbu X (satu per kelompok)
    series  : [{ name, cls, values[] }]  (cls = kelas warna: s1, s2, ...)
    fmt     : fungsi format nilai untuk tooltip
+   hl      : (opsional) { cls, pick } — sorot batang tertentu dengan warna lain.
+             pick(values) menerima nilai satu seri dan mengembalikan true bila
+             batang itu ikut disorot, mis. pick: (v) => v === Math.max(...vals).
+             Dipakai kartu Jam/Hari Tersibuk: puncaknya biru, sisanya kuning.
    Tiap kelompok punya area hover (data-tip = "judul|baris1|baris2") yang
    dibaca oleh dashboard() untuk menampilkan tooltip.
    ========================================================================== */
 
-/** Grafik batang berkelompok. | param: { labels, series, fmt, every, yfmt, w, h, left } | return: string SVG */
-export function barChart({ labels, series, fmt = (v) => v, yfmt = short, every = 1, w = 640, h = 270, left = 46, int = false }) {
+/** Grafik batang berkelompok. | param: { labels, series, fmt, every, yfmt, w, h, left, int, hl } | return: string SVG */
+export function barChart({ labels, series, fmt = (v) => v, yfmt = short, every = 1, w = 640, h = 270, left = 46, int = false, hl = null }) {
   const W = w,
     H = h,
     L = left,
@@ -87,8 +91,10 @@ export function barChart({ labels, series, fmt = (v) => v, yfmt = short, every =
             x = cx - total / 2 + j * (bw + gap);
           if (!h) return '';
           const r = Math.min(5, bw / 2, h);
+          // batang puncak memakai kelas sorotan (biru), sisanya tetap kelas seri (kuning)
+          const cls = hl && hl.pick(v, i) ? `${s.cls} ${hl.cls}` : s.cls;
           // batang dengan sudut atas membulat
-          return `<path class="${s.cls}" d="M${x},${T + ph} V${T + ph - h + r} Q${x},${T + ph - h} ${x + r},${T + ph - h} H${x + bw - r} Q${x + bw},${T + ph - h} ${x + bw},${T + ph - h + r} V${T + ph} Z"/>`;
+          return `<path class="${cls}" d="M${x},${T + ph} V${T + ph - h + r} Q${x},${T + ph - h} ${x + r},${T + ph - h} H${x + bw - r} Q${x + bw},${T + ph - h} ${x + bw},${T + ph - h + r} V${T + ph} Z"/>`;
         })
         .join('');
       const tip = [lb, ...series.map((s) => `${s.name}: ${fmt(s.values[i] || 0)}|${s.cls}`)].join('|');
