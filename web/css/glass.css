@@ -645,11 +645,8 @@ html[data-theme='dark'] .top {
 @media (min-width: 992px) and (min-height: 745px) { .gx-rail { top: max(50%, 369px); } }
 @media (min-width: 992px) and (max-height: 619px) { .gx-sudut { display: none; } }
 
-/* Layar lebar: judul halaman pindah ke bar atas (jam hanya di HP); judul besar di bawah bar disembunyikan */
-.top .tdate .tjudul { display: none; }
-@media (min-width: 992px) {
-  .top .tdate .tjudul { display: block; font-size: 18px; font-weight: 800; color: var(--hd, #092c4c); }
-  .top .tdate .tjam { display: none; }
-  .pg > .ph h2 { display: none; }
-  .pg > .ph { margin-top: 2px; }
-}
+/* Semua ukuran layar: bar atas berisi judul halaman + tanggal (sama dengan desktop); jam digital tidak ditampilkan */
+.top .tdate .tjudul { display: block; font-size: 18px; font-weight: 800; color: var(--hd, #092c4c); }
+.top .tdate .tjam { display: none; }
+.pg > .ph h2 { display: none; }
+.pg > .ph { margin-top: 2px; }
