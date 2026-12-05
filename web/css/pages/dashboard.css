@@ -373,6 +373,10 @@
 .chart .s3 {
   fill: var(--c3);
 }
+/* batang sorotan (puncak grafik): menimpa warna seri supaya terlihat lebih dulu */
+.chart .hl {
+  fill: var(--c1);
+}
 .chart .band {
   fill: var(--c1);
   opacity: 0;
@@ -520,6 +524,29 @@
   margin: 6px 0 0;
   font-size: 12px;
   color: var(--tx);
+}
+/* Kalimat puncak kartu Jam/Hari Tersibuk — satu pesan besar menggantikan daftar peringkat */
+.peak {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c1) 8%, transparent);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--tx);
+}
+.peak b {
+  color: var(--hd);
+}
+.peak b .peak-v {
+  color: var(--c1);
+}
+.peak small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--mt, #6b7a90);
 }
 
 /* ==========================================================================

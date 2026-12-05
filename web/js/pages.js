@@ -23,8 +23,9 @@
 
 import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
-import { barChart, donut, spark, short } from './charts.js?v=20261117m';
+import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
+import { kunciAI, simpanKunci, hapusKunci, tanyaAI } from './core/ai.js?v=20261205p';
 
 let S = {};
 
@@ -687,10 +688,11 @@ export function dashboard() {
     fmt: (v) => v + ' transaksi',
     yfmt: (v) => String(Math.round(v)),
     int: true,
-    every: 3, /* label jam tiap 3 jam agar tidak berdempetan */
+    every: 2, /* label tiap 2 jam: lebih rapat tapi masih terbaca */
     w: 300,
     h: 230,
-    left: 24
+    left: 24,
+    hl: { cls: 'hl', pick: (v) => v > 0 && v === Math.max(...hc) } /* puncak biru, sisanya kuning */
   });
 
   /* --- Transaksi terbaru (semua status, termasuk gagal, agar terlihat di beranda) --- */
@@ -730,37 +732,39 @@ export function dashboard() {
   const first = L[0],
     jam = new Date().getHours(),
     sapa = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
-  // ringkasan jam/hari tersibuk (ikut rentang 7/14/30 hari) untuk mengisi kartu Jam Tersibuk
+  // ringkasan jam/hari tersibuk (ikut rentang 7/14/30 hari) untuk kartu Jam & Hari Tersibuk
   const cJam = {},
     cHari = {},
-    tglSet = new Set(),
     trxSah = db.transaksi.filter((t) => sah(t) && kunciHari.has(dk(t.waktu)));
   trxSah.forEach((t) => {
     const d = new Date(t.waktu),
       h = d.getHours();
     cJam[h] = (cJam[h] || 0) + 1;
     cHari[d.getDay()] = (cHari[d.getDay()] || 0) + 1;
-    tglSet.add(dk(t.waktu));
   });
-  const top3Jam = Object.entries(cJam).sort((a, b) => b[1] - a[1]).slice(0, 3),
-    maxJam = top3Jam[0]?.[1] || 1;
-  const topK = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0],
-    tj = topK(cJam),
-    th = topK(cHari),
-    nmHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
-    ringkasJam = [
-      ['Jam tersibuk', tj ? String(tj[0]).padStart(2, '0') + '.00' : '-'],
-      ['Rata-rata / hari', tglSet.size ? (trxSah.length / tglSet.size).toFixed(1).replace('.', ',') + '<i>transaksi</i>' : '-', `Jumlah transaksi dibagi jumlah hari yang ada transaksinya (${range} hari terakhir). Hari tanpa transaksi tidak dihitung, jadi bisa lebih tinggi dari rata-rata per hari kalender.`]
-    ];
+  const nmHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
+    // semua kunci yang nilainya sama dengan nilai tertinggi — dipakai supaya seri tidak memilih sembarangan
+    juara = (o) => {
+      const v = Math.max(...Object.values(o));
+      return v > 0 ? [Object.keys(o).filter((k) => o[k] === v).map(Number), v] : [[], 0];
+    },
+    [jamTop, jamMax] = juara(cJam),
+    [hariTop, hariMax] = juara(cHari),
+    // satu kalimat besar per kartu: "Paling ramai: pukul 12.00 (3 transaksi)" / "... Selasa, Jumat, Minggu (2 transaksi)"
+    kalimat = (label, nama, n) => {
+      const daftar = nama.join(', '),
+        seri = nama.length > 1;
+      return `<p class="peak">Paling ramai: <b><span class="peak-v">${label} ${daftar}</span></b> (${n} transaksi)${seri ? `<small>${nama.length} ${label === 'pukul' ? 'jam' : 'hari'} sama-sama ramai.</small>` : ''}</p>`;
+    },
+    peakJam = jamTop.length
+      ? kalimat('pukul', jamTop.map((h) => String(h).padStart(2, '0') + '.00'), jamMax)
+      : empty('Belum ada transaksi', 'Grafik muncul setelah ada penjualan.'),
+    peakHari = hariTop.length
+      ? kalimat('hari', [...hariTop].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => nmHari[d]), hariMax)
+      : empty('Belum ada transaksi', 'Grafik muncul setelah ada penjualan.');
   // grafik jumlah transaksi per hari dalam seminggu (Senin–Minggu), mengikuti rentang yang dipilih
   const urutHari = [1, 2, 3, 4, 5, 6, 0],
     hariValues = urutHari.map((d) => cHari[d] || 0),
-    top3Hari = urutHari
-      .map((d) => [d, cHari[d] || 0])
-      .filter((x) => x[1] > 0)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3),
-    maxHari = top3Hari[0]?.[1] || 1,
     hrchart = barChart({
       labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
       series: [{ name: 'Transaksi', cls: 's3', values: hariValues }],
@@ -769,7 +773,8 @@ export function dashboard() {
       int: true,
       w: 300,
       h: 230,
-      left: 24
+      left: 24,
+      hl: { cls: 'hl', pick: (v) => v > 0 && v === Math.max(...hariValues) } /* hari tersibuk biru, sisanya kuning */
     });
   return `<div class="dash">
   <div class="ban"><span class="ban-ic ${first ? '' : 'ok'}">${ico(first ? 'alert' : 'trend')}</span><span class="ban-t"><b class="ban-h">${sapa}, Toko Berkah</b><span class="ban-s">${
@@ -798,8 +803,8 @@ export function dashboard() {
         )
         .join('') || empty('Belum ada penjualan', 'Produk terlaris tampil setelah ada transaksi.')
     }</div></div>
-    <div class="card"><div class="ch"><h4>Jam Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam.</p><div class="mini mini-2">${ringkasJam.map(([l, v, h]) => `<div><span>${l}${h ? tip(h) : ''}</span><b>${v}</b></div>`).join('')}</div>${top3Jam.map(([h, c]) => `<div class="tp" style="margin-top:12px"><span class="rk">${String(h).padStart(2, '0')}</span><div class="tp-b"><div class="tp-h"><b>Pukul ${String(h).padStart(2, '0')}.00</b><span>${c} transaksi</span></div><div class="bar"><i style="width:${Math.round((c / maxJam) * 100)}%"></i></div></div></div>`).join('')}</div></div>
-    <div class="card"><div class="ch"><h4>Hari Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hrchart}</div><p class="note">Jumlah transaksi per hari dalam seminggu.${tip(`Semua transaksi pada hari yang sama dijumlahkan selama ${range} hari terakhir, jadi 2 transaksi pada hari Minggu berarti total dua transaksi di semua hari Minggu dalam rentang ini.`)}</p>${top3Hari.map(([d, c]) => `<div class="tp" style="margin-top:12px"><span class="rk">${nmHari[d].slice(0, 3)}</span><div class="tp-b"><div class="tp-h"><b>${nmHari[d]}</b><span>${c} transaksi</span></div><div class="bar"><i style="width:${Math.round((c / maxHari) * 100)}%"></i></div></div></div>`).join('') || empty('Belum ada transaksi', 'Grafik muncul setelah ada penjualan.')}</div></div>
+    <div class="card"><div class="ch"><h4>Jam Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam (jam).</p>${peakJam}</div></div>
+    <div class="card"><div class="ch"><h4>Hari Tersibuk ${labelRentang}</h4></div><div class="cb"><div class="chart-wrap sm">${hrchart}</div><p class="note">Jumlah transaksi per hari dalam seminggu.${tip(`Semua transaksi pada hari yang sama dijumlahkan selama ${range} hari terakhir, jadi 2 transaksi pada hari Minggu berarti total dua transaksi di semua hari Minggu dalam rentang ini.`)}</p>${peakHari}</div></div>
   </div>
 
   <div class="card"><div class="ch"><h4>Transaksi Terbaru</h4><a href="#transaksi?ke=t-riwayat" class="btn sm">Selengkapnya</a></div><div class="tw"><table data-size="99"><tr><th>No</th><th>Kode</th><th>Waktu</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th></tr>${
@@ -1089,6 +1094,18 @@ export function panduan() {
     'Alat pemindai bisa dipindai dari halaman mana pun, tanpa membuka jendela apa pun.'
   ];
   const kecil = (x) => esc(x.join(' ')).toLowerCase();
+  // Konteks untuk AI: seluruh isi panduan, dirangkai jadi satu teks supaya jawabannya
+  // hanya bersumber dari sini (bukan karangan model).
+  const konteksAI = [
+    'LANGKAH:',
+    ...langkah.map(([, tt, d], i) => `${i + 1}. ${tt}: ${d}`),
+    'ISTILAH:',
+    ...istilah.map(([tt, d]) => `- ${tt}: ${d}`),
+    'TANYA JAWAB:',
+    ...tanya.map(([q, a]) => `- T: ${q} J: ${a}`),
+    'KIAT:',
+    ...tips.map((x) => '- ' + x.replace(/<[^>]*>/g, ''))
+  ].join('\n');
   setTimeout(() => {
     const kotak = $('#pdcari');
     if (!kotak) return;
@@ -1116,12 +1133,84 @@ export function panduan() {
         document.getElementById(a.dataset.pd)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
     });
+
+    /* --- Asisten AI (opsional): kunci disimpan di perangkat ini, bukan di kode --- */
+    const panel = $('#p-ai');
+    if (!panel) return;
+    const formKey = $('#p-key'),
+      inputKey = $('#p-key-in'),
+      formTanya = $('#p-tanya'),
+      inputTanya = $('#p-q'),
+      log = $('#p-log'),
+      tombol = $('#p-kirim');
+    const aturPanel = () => {
+      const ada = !!kunciAI();
+      formKey.hidden = ada;
+      formTanya.hidden = !ada;
+      $('#p-lupa').hidden = !ada;
+    };
+    aturPanel();
+
+    formKey.onsubmit = (e) => {
+      e.preventDefault();
+      const v = inputKey.value.trim();
+      if (!v) return toast('Kunci API masih kosong');
+      if (!simpanKunci(v)) return toast('Perangkat ini tidak mengizinkan penyimpanan');
+      inputKey.value = '';
+      aturPanel();
+      toast('Kunci tersimpan di perangkat ini');
+      inputTanya.focus();
+    };
+    $('#p-lupa').onclick = () => {
+      hapusKunci();
+      aturPanel();
+      log.innerHTML = '';
+      toast('Kunci dihapus dari perangkat ini');
+    };
+
+    const tambah = (peran, teks) => {
+      const d = document.createElement('div');
+      d.className = 'p-msg ' + peran;
+      d.textContent = teks;
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+      return d;
+    };
+    const riwayat = [];
+    formTanya.onsubmit = async (e) => {
+      e.preventDefault();
+      const q = inputTanya.value.trim();
+      if (!q) return;
+      inputTanya.value = '';
+      tambah('q', q);
+      const nunggu = tambah('a', 'Sedang mencari di panduan…');
+      nunggu.classList.add('nunggu');
+      tombol.disabled = true;
+      try {
+        const jawab = await tanyaAI({ tanya: q, konteks: konteksAI, riwayat });
+        nunggu.classList.remove('nunggu');
+        nunggu.textContent = jawab;
+        riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: jawab });
+      } catch (err) {
+        nunggu.classList.remove('nunggu');
+        nunggu.classList.add('galat');
+        nunggu.textContent = err.message || 'Gagal memanggil AI.';
+      } finally {
+        tombol.disabled = false;
+        inputTanya.focus();
+      }
+    };
   }, 0);
   return `<div class="card pd-hero"><div class="cb">
     <h3 class="pd-jd">Panduan Toko Berkah</h3>
     <p class="pd-sb">Cara memakai aplikasi, arti istilah, dan jawaban pertanyaan yang sering muncul.</p>
     <div class="pd-cari"><span aria-hidden="true">${ico('cari')}</span><input id="pdcari" type="search" placeholder="Cari panduan, istilah, atau pertanyaan…" aria-label="Cari panduan" autocomplete="off"></div>
-    <div class="pd-nav"><button type="button" data-pd="pd-mulai">${langkah.length} langkah</button><button type="button" data-pd="pd-istilah">${istilah.length} istilah</button><button type="button" data-pd="pd-tanya">${tanya.length} pertanyaan</button><button type="button" data-pd="pd-tips">Kiat</button></div>
+    <div class="pd-nav"><button type="button" data-pd="pd-mulai">${langkah.length} langkah</button><button type="button" data-pd="pd-istilah">${istilah.length} istilah</button><button type="button" data-pd="pd-tanya">${tanya.length} pertanyaan</button><button type="button" data-pd="pd-tips">Kiat</button><button type="button" data-pd="p-ai">Tanya AI</button></div>
+  </div></div>
+  <div class="card pd-bagian" id="p-ai"><div class="ch"><h4>Tanya AI ${tip('Asisten ini menjawab hanya berdasarkan isi panduan di halaman ini. Kunci API disimpan di perangkat ini saja, tidak ikut terkirim ke internet atau ke repo.')}</h4><button type="button" class="btn sm" id="p-lupa" hidden>Hapus kunci</button></div><div class="cb">
+    <form id="p-key" class="p-key" autocomplete="off"><label for="p-key-in">Kunci API Groq</label><div class="p-key-b"><input id="p-key-in" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false"><button class="btn bp" type="submit">Simpan</button></div><small>Kunci disimpan di perangkat ini (bukan di kode), jadi aman walau web ini terbuka untuk umum. Dapatkan kunci gratis di console.groq.com/keys. Isi ulang bila memakai perangkat lain.</small></form>
+    <form id="p-tanya" hidden autocomplete="off"><div class="p-key-b"><input id="p-q" type="text" placeholder="Misal: bagaimana cara menambah stok?" autocomplete="off" aria-label="Pertanyaan untuk AI"><button class="btn bp" type="submit" id="p-kirim">Tanya</button></div></form>
+    <div id="p-log" class="p-log" role="log" aria-live="polite"></div>
   </div></div>
   <div class="card pd-bagian" id="pd-mulai"><div class="ch"><h4>Mulai dari mana?</h4></div><div class="cb gd">${langkah
     .map(([ic, tt, d, h], i) => `<a class="gd-i" href="${h}" data-t="${kecil([tt, d])}"><span class="gd-n">${i + 1}</span><span class="nic">${ico(ic)}</span><span><b>${tt}</b><small>${d}</small></span></a>`)
