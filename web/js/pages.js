@@ -982,7 +982,7 @@ export function notifikasi() {
     ['stok', 'Stok'],
     ['tutup', 'Tutup buku']
   ];
-  return `<div class="card"><div class="ch"><h4>Semua Notifikasi (${list.length}) <small id="ncount" class="note"></small></h4><div class="nact"><div class="flt"><input id="ncari" type="search" placeholder="Cari notifikasi…" aria-label="Cari notifikasi" autocomplete="off"><select id="nf" aria-label="Saring jenis notifikasi">${opsi
+  return `<div class="card"><div class="ch"><h4>Aktivitas Terbaru (${list.length}) <small id="ncount" class="note"></small></h4><div class="nact"><div class="flt"><input id="ncari" type="search" placeholder="Cari notifikasi…" aria-label="Cari notifikasi" autocomplete="off"><select id="nf" aria-label="Saring jenis notifikasi">${opsi
     .map(([k, v]) => `<option value="${k}"${k === fk ? ' selected' : ''}>${esc(v)}</option>`)
     .join('')}</select></div><button class="btn" id="nread" ${
     ev.some((e) => baru(e)) ? '' : 'disabled'
