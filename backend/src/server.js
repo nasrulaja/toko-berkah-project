@@ -26,6 +26,11 @@ app.get('/api/health', async (req, res) => {
 });
 app.use('/api/auth', require('./routes/auth'));
 
+/* Asisten Tanya AI: publik (tanpa token) agar tetap jalan di halaman login.
+   Kuncinya ada di server, bukan di browser. */
+app.use('/api', require('./routes/ai'));
+
+
 /* Rute data: wajib token (kecuali dinyatakan lain) */
 app.use('/api', requireAuth);
 app.use('/api', require('./routes/master'));         // /api/categories, /api/products

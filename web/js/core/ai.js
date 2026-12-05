@@ -7,11 +7,25 @@
    ========================================================================== */
 
 /* ==========================================================================
-   KONFIG — kunci Groq ditulis di sini.
+   KONFIG — alamat asisten.
+   Kunci Groq TIDAK lagi ditulis di sini. Kunci disimpan di backend
+   (backend/.env → GROQ_API_KEY) yang diabaikan git, lalu browser memanggil
+   /api/ai. Dengan begitu kunci tidak pernah terlihat lewat View Source dan
+   tidak diblokir push protection GitHub.
    ========================================================================== */
 const KONFIG = {
+  // Kosongkan agar memakai backend. Isi hanya untuk pengujian lokal tanpa server.
   kunciGroq: ''
 };
+
+// Alamat endpoint asisten. Bila web dibuka dari file:// atau port lain,
+// arahkan ke backend lokal (npm start di folder backend).
+const ALAMAT_AI = (() => {
+  const h = location;
+  if (h.protocol === 'file:') return 'http://localhost:3000/api/ai';
+  // Halaman dilayani backend itu sendiri (port sama) → path relatif cukup.
+  return '/api/ai';
+})();
 
 // Kunci dari kode, dirapikan sekali di awal.
 const KUNCI_KODE = String(KONFIG.kunciGroq || '').trim();
@@ -72,7 +86,6 @@ export function hapusKunci() {
      LAPIS 3  PERIKSA JAWABAN  bila model tetap keluar jalur, jawabannya
                                diganti penolakan baku (lihat PENOLAKAN).
    ========================================================================== */
-const URL_GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'openai/gpt-oss-120b';
 
 /** Kalimat penolakan baku. Semua jalan keluar-jalur berakhir di teks ini. */
@@ -150,9 +163,6 @@ function pesanGalat(status, teks) {
  * | return: Promise<string> jawaban teks
  */
 export async function tanyaAI({ tanya, konteks, riwayat = [] }) {
-  const kunci = kunciAI();
-  if (!kunci) throw new Error('Kunci API belum diisi. Isi dulu di kotak pengaturan di atas.');
-
   // LAPIS 1 — saring sebelum keluar kuota.
   const tolak = saringTanya(tanya);
   if (tolak) return tolak;
@@ -185,17 +195,29 @@ export async function tanyaAI({ tanya, konteks, riwayat = [] }) {
 
   let res;
   try {
-    res = await fetch(URL_GROQ, {
+    // Backend yang menambahkan kunci Groq — browser tidak pernah melihatnya.
+    res = await fetch(ALAMAT_AI, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + kunci },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(badan)
     });
   } catch {
-    throw new Error('Tidak dapat terhubung ke Groq. Periksa koneksi internet lalu coba lagi.');
+    throw new Error(
+      'Tidak dapat terhubung ke server asisten. Pastikan backend jalan (npm start di folder backend).'
+    );
   }
 
   const teks = await res.text();
-  if (!res.ok) throw new Error(pesanGalat(res.status, teks));
+  if (!res.ok) {
+    // Backend mengirim { error } yang sudah berbahasa Indonesia.
+    let pesanServer = '';
+    try {
+      pesanServer = JSON.parse(teks)?.error || '';
+    } catch {
+      /* bukan JSON */
+    }
+    throw new Error(pesanServer || pesanGalat(res.status, teks));
+  }
 
   let data;
   try {
