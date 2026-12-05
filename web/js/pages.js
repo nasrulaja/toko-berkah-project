@@ -1125,18 +1125,75 @@ export function stok() {
 export function hasilTutupBuku() {
   const sel = (n) => (n === 0 ? ['g', 'Sesuai'] : n < 0 ? ['r', 'Kurang ' + rp(-n)] : ['o', 'Lebih ' + rp(n)]);
   const jn = { harian: 'Harian', bulanan: 'Bulanan', tahunan: 'Tahunan' };
-  const rec = [...db.tutup].sort((a, b) => (a.waktu < b.waktu ? 1 : -1)),
-    selisihHari = db.tutup.filter((x) => x.selisih !== 0).length,
+  // Filter riwayat: periode (cepat/bulan/rentang tanggal) dan status selisih. Ringkasan di atas tetap menghitung semua data.
+  const opsiP = opsiPeriode(),
+    tb = S.tbp === 'rentang' ? 'rentang' : opsiP.some(([k]) => k === S.tbp) ? S.tbp : 'semua',
+    pakaiRentangTb = tb === 'rentang',
+    dariTb = S.tbDari || '',
+    sampaiTb = S.tbSampai || '',
+    stTb = ['sesuai', 'selisih'].includes(S.tbs) ? S.tbs : '',
+    semuaRec = [...db.tutup].sort((a, b) => (a.waktu < b.waktu ? 1 : -1)),
+    // periode ditentukan dari tanggal yang ditutup (bukan jam proses tutup buku)
+    recP = dalamPeriode(
+      semuaRec.map((x) => ({ x, waktu: x.tanggal ? x.tanggal + 'T12:00:00' : x.waktu })),
+      tb,
+      dariTb,
+      sampaiTb
+    ).map((o) => o.x),
+    rec = stTb ? recP.filter((x) => (stTb === 'sesuai' ? x.selisih === 0 : x.selisih !== 0)) : recP,
+    filterAktif = tb !== 'semua' || !!stTb,
+    opsiTetapTb = opsiP.filter(([k]) => !String(k).startsWith('bl:')),
+    opsiBulanTb = opsiP.filter(([k]) => String(k).startsWith('bl:')),
+    opsiHtmlTb = ([k, v]) => `<option value="${k}"${k === tb ? ' selected' : ''}>${v}</option>`;
+  setTimeout(() => {
+    const f = $('#ftb'),
+      st = $('#ftbs');
+    if (f)
+      f.onchange = () => {
+        S.tbp = f.value;
+        if (S.tbp === 'rentang' && !S.tbDari && !S.tbSampai) {
+          S.tbDari = tglKunci(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+          S.tbSampai = hariIniKunci();
+        }
+        shellRef();
+      };
+    if (st)
+      st.onchange = () => {
+        S.tbs = st.value;
+        shellRef();
+      };
+  }, 0);
+  pasangTanggal(
+    'tb',
+    (a, b) => {
+      S.tbp = 'rentang';
+      S.tbDari = a;
+      S.tbSampai = b;
+    },
+    () => {
+      S.tbp = 'semua';
+      S.tbDari = '';
+      S.tbSampai = '';
+    },
+    shellRef
+  );
+  const selisihHari = db.tutup.filter((x) => x.selisih !== 0).length,
     uangKurang = db.tutup.reduce((a, x) => a + (x.selisih < 0 ? -x.selisih : 0), 0),
     pendapatanAll = db.tutup.reduce((a, x) => a + (x.pendapatan ?? x.total_sistem ?? 0), 0),
     pengeluaranAll = db.tutup.reduce((a, x) => a + (x.pengeluaran ?? 0), 0),
     selisihUntung = pendapatanAll - pengeluaranAll;
   return `<div class="card"><div class="cb"><b>Apa itu tutup buku?</b><p>Tutup buku adalah proses akhir periode untuk mengunci catatan transaksi dan membandingkan total penjualan sistem dengan uang di laci. Prosesnya dilakukan di aplikasi komputer; halaman ini hanya menampilkan hasilnya.</p></div></div>
   <div class="stats"><div class="st" style="background:#092C4C"><span>Periode sudah ditutup</span><h3>${db.tutup.length}</h3></div><div class="st" style="background:#B54708"><span>Periode ada selisih</span><h3>${selisihHari}</h3></div><div class="st" style="background:#B42318"><span>Total uang kurang</span><h3>${rp(uangKurang)}</h3></div><div class="st" style="background:${selisihUntung >= 0 ? '#175CD3' : '#B42318'}"><span>Selisih</span><h3>${rp(selisihUntung)}</h3><small>Pemasukan − pengeluaran · ${selisihUntung > 0 ? 'Untung' : selisihUntung < 0 ? 'Rugi' : 'Impas'}</small></div></div>
-  <div class="card"><div class="ch"><div class="ch-baris"><h4>Riwayat tutup buku (${rec.length})</h4>${rec.length ? btnXls('Tutup Buku') : ''}</div></div><div class="tw">${
+  <div class="card"><div class="ch"><div class="ch-baris"><h4>Riwayat tutup buku (${filterAktif ? rec.length + ' dari ' + semuaRec.length : rec.length})</h4>${rec.length ? btnXls('Tutup Buku') : ''}</div>${
+    semuaRec.length
+      ? `<div class="flt"><select id="ftb" aria-label="Saring periode tutup buku"><optgroup label="Periode cepat">${opsiTetapTb.map(opsiHtmlTb).join('')}</optgroup>${opsiBulanTb.length ? `<optgroup label="Per bulan">${opsiBulanTb.map(opsiHtmlTb).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentangTb ? ' selected' : ''}>Pilih tanggal…</option></select>${pakaiRentangTb ? kotakTanggal('tb', dariTb, sampaiTb, true) : ''}<select id="ftbs" aria-label="Saring status selisih"><option value=""${stTb === '' ? ' selected' : ''}>Semua status</option><option value="sesuai"${stTb === 'sesuai' ? ' selected' : ''}>Sesuai</option><option value="selisih"${stTb === 'selisih' ? ' selected' : ''}>Ada selisih</option></select></div>`
+      : ''
+  }</div><div class="tw">${
     rec.length
       ? `<table data-size="5"><tr><th>No</th><th>Periode</th><th class="r">Penjualan sistem</th><th class="r">Uang di laci</th><th>Selisih</th><th>Status</th></tr>${rec.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.periode || tglId(x.tanggal))}</b> <span class="b g">${esc(jn[x.jenis] || 'Harian')}</span></td><td class="r">${rp(x.pendapatan ?? x.total_sistem ?? 0)}</td><td class="r">${rp(x.uang_fisik ?? x.total_sistem ?? 0)}</td><td><span class="b ${sel(x.selisih)[0]}">${sel(x.selisih)[1]}</span></td><td><span class="b ${x.selisih === 0 ? 'g' : 'o'}">${x.selisih === 0 ? 'Sesuai' : 'Ada selisih'}</span></td></tr>`).join('')}</table>`
-      : empty('Belum ada hasil tutup buku', 'Hasil akan muncul di sini setelah tutup buku dilakukan di aplikasi komputer.')
+      : semuaRec.length
+        ? empty('Tidak ada tutup buku', 'Tidak ada hasil tutup buku yang cocok dengan filter ini. Coba ubah periode atau status.')
+        : empty('Belum ada hasil tutup buku', 'Hasil akan muncul di sini setelah tutup buku dilakukan di aplikasi komputer.')
   }</div></div>`;
 }
 
