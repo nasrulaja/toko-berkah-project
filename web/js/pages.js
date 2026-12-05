@@ -26,8 +26,8 @@ import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, toda
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
 import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210b';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210c';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210c';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210d';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210d';
 
 let S = {};
 
@@ -1077,6 +1077,7 @@ export function panduan() {
     ['Bagaimana mencari satu produk dengan cepat?', 'Di Produk & Kategori ketik nama atau kode batang di kotak Cari, pindai kode batangnya dengan alat pemindai, atau pilih kategori dari penyaring.'],
     ['Bagaimana memakai alat pemindai kode batang?', 'Colok alat pemindai USB atau pasangkan lewat Bluetooth, lalu pindai kode batang barang. Cukup arahkan ke kode batang; tidak perlu klik kolom apa pun. Hasil pindai mengisi kolom kode batang atau Cari yang sedang tampil. Untuk mengetes alatnya buka Pengaturan, bagian Alat Pemindai Kode Batang.'],
     ['Bagaimana mengunduh data ke Excel?', 'Tombol hijau Excel ada di Riwayat Transaksi, Laporan, Stok Menipis, dan Tutup Buku. Cadangan semua Produk, Transaksi, dan Mutasi stok ada di Pengaturan, kartu Data & Cadangan.'],
+    ['Bisakah asisten ini membuatkan berkas Excel?', 'Bisa. Ketik permintaan seperti "buatkan stok menipis excel", "buatkan riwayat transaksi dari 1 November 2026 sampai 15 November 2026", "export excel daftar produk", atau "buatkan excel 3 transaksi terbesar". Asisten menyiapkan berkas dari data asli toko lalu menampilkan tombol unduh di bawah jawabannya.'],
     ['Kenapa nama dan kode batang produk tidak bisa diubah?', 'Kode batang adalah identitas barang yang juga tertempel di kemasan dan dipakai riwayat transaksi, jadi dikunci saat ubah produk. Harga, kategori, dan stok minimum tetap bisa diubah.'],
     ['Bagaimana cara tutup buku?', 'Tutup buku dilakukan di aplikasi komputer: isi uang di laci, sistem membandingkannya dengan total penjualan, lalu menyimpan hasilnya. Di web, buka menu Tutup Buku untuk melihat hasilnya.'],
     ['Uang di laci kurang dari catatan sistem, apa yang terjadi?', 'Saat tutup buku di komputer, sistem mencatat selisihnya. Di web, selisih tampil sebagai "Kurang" di Riwayat tutup buku dan dijumlahkan di kotak Total uang kurang, sehingga pemilik toko bisa menelusurinya.'],
@@ -1211,7 +1212,7 @@ export function panduan() {
            supaya tombol unduh selalu muncul. */
         const minta = deteksiMintaExcel(q);
         if (minta) {
-          const data = susunLaporan(minta.jenis, { dari: minta.dari, sampai: minta.sampai });
+          const data = susunLaporan(minta.jenis, { dari: minta.dari, sampai: minta.sampai, batas: minta.batas, urut: minta.urut });
           tunggu.remove();
 
           if (data.kosong) {
@@ -1641,12 +1642,12 @@ export function laporan() {
     opsiHtml = ([k, v]) => `<option value="${k}"${k === tf ? ' selected' : ''}>${v}</option>`,
     fltBar = `<div class="flt"><select id="flp" aria-label="Saring periode laporan"><optgroup label="Periode cepat">${opsiTetap
       .map(opsiHtml)
-      .join('')}</optgroup>${opsiBulan.length ? `<optgroup label="Pilih bulan">${opsiBulan.map(opsiHtml).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentang ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${kotakTanggal(
+      .join('')}</optgroup>${opsiBulan.length ? `<optgroup label="Pilih bulan">${opsiBulan.map(opsiHtml).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentang ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${pakaiRentang ? kotakTanggal(
       'rd',
       dari,
       sampai,
       pakaiRentang
-    )}</div>`;
+    ) : ''}</div>`;
   const infoHari = pakaiRentang && dari && sampai ? ` (${Math.round((rentangTanggal(dari, sampai).akhir - rentangTanggal(dari, sampai).awal) / 864e5)} hari)` : '';
   return `<div class="card" id="t-ringkasan"><div class="ch"><h4>Ringkasan ${esc(labelPeriode)}</h4>${fltBar}</div><div class="cb"><p class="note">Angka dan tabel di halaman ini mengikuti periode yang dipilih. Periode sekarang: <b>${esc(labelPeriode)}</b>${infoHari} — ${trx.length} dari ${db.transaksi.length} transaksi.${nGagal ? ` <span class="b r">${nGagal} transaksi gagal tidak dihitung</span>` : ''}</p></div></div>
   <div class="stats"><div class="st lt" style="background:#3DB5FF"><span>Total Omzet</span><h3>${rp(totJual)}</h3></div><div class="st" style="background:#0E9384"><span>Estimasi Laba Kotor</span><h3>${rp(laba)}</h3></div><div class="st" style="background:#092C4C"><span>Total Transaksi</span><h3>${trx.length}</h3></div></div>
@@ -1733,12 +1734,12 @@ export function transaksi() {
     },
     shellRef
   );
-  return `<div class="card" id="t-riwayat"><div class="ch"><div class="ch-baris"><h4>Riwayat Transaksi (${tp === 'semua' ? rec.length : rec.length + ' dari ' + semua.length})</h4>${rec.length ? btnXls('Riwayat Transaksi') : ''}</div><div class="flt"><select id="ftp" aria-label="Saring periode transaksi"><optgroup label="Periode cepat">${opsiTetap.map(opsiHtml).join('')}</optgroup>${opsiBulan.length ? `<optgroup label="Pilih bulan">${opsiBulan.map(opsiHtml).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentang ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${kotakTanggal(
+  return `<div class="card" id="t-riwayat"><div class="ch"><div class="ch-baris"><h4>Riwayat Transaksi (${tp === 'semua' ? rec.length : rec.length + ' dari ' + semua.length})</h4>${rec.length ? btnXls('Riwayat Transaksi') : ''}</div><div class="flt"><select id="ftp" aria-label="Saring periode transaksi"><optgroup label="Periode cepat">${opsiTetap.map(opsiHtml).join('')}</optgroup>${opsiBulan.length ? `<optgroup label="Pilih bulan">${opsiBulan.map(opsiHtml).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentang ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${pakaiRentang ? kotakTanggal(
     'td',
     dari,
     sampai,
     pakaiRentang
-  )}<select id="ftu" aria-label="Urutan transaksi"><option value="baru"${tu === 'baru' ? ' selected' : ''}>Terbaru</option><option value="total"${tu === 'total' ? ' selected' : ''}>Total terbesar</option></select><select id="fts" aria-label="Saring status transaksi"><option value=""${ts === '' ? ' selected' : ''}>Semua status</option><option value="berhasil"${ts === 'berhasil' ? ' selected' : ''}>Berhasil</option><option value="gagal"${ts === 'gagal' ? ' selected' : ''}>Gagal</option></select></div></div><div class="cb"><p class="note" style="margin:0">Menampilkan transaksi: <b>${esc(label)}</b>, urut <b>${tu === 'total' ? 'total terbesar' : 'terbaru'}</b>${ts ? `, status <b>${ts}</b>` : ''}. Transaksi <b>gagal</b> tidak dihitung sebagai penjualan.${nGagal ? ` <span class="b r">${nGagal} gagal</span>` : ''}${nKunci ? ` <span class="b r">${nKunci} terkunci tutup buku</span>` : ''}</p></div><div class="tw"><table data-size="5"><tr><th>No</th><th>Kode</th><th>Waktu</th><th class="r">Total</th><th>Status</th><th>Periode</th><th class="r">Aksi</th></tr>
+  ) : ''}<select id="ftu" aria-label="Urutan transaksi"><option value="baru"${tu === 'baru' ? ' selected' : ''}>Terbaru</option><option value="total"${tu === 'total' ? ' selected' : ''}>Total terbesar</option></select><select id="fts" aria-label="Saring status transaksi"><option value=""${ts === '' ? ' selected' : ''}>Semua status</option><option value="berhasil"${ts === 'berhasil' ? ' selected' : ''}>Berhasil</option><option value="gagal"${ts === 'gagal' ? ' selected' : ''}>Gagal</option></select></div></div><div class="cb"><p class="note" style="margin:0">Menampilkan transaksi: <b>${esc(label)}</b>, urut <b>${tu === 'total' ? 'total terbesar' : 'terbaru'}</b>${ts ? `, status <b>${ts}</b>` : ''}. Transaksi <b>gagal</b> tidak dihitung sebagai penjualan.${nGagal ? ` <span class="b r">${nGagal} gagal</span>` : ''}${nKunci ? ` <span class="b r">${nKunci} terkunci tutup buku</span>` : ''}</p></div><div class="tw"><table data-size="5"><tr><th>No</th><th>Kode</th><th>Waktu</th><th class="r">Total</th><th>Status</th><th>Periode</th><th class="r">Aksi</th></tr>
   ${rec.map((t, i) => `<tr><td>${i + 1}</td><td><b>${t.kode}</b></td><td>${dt(t.waktu)}</td><td class="r">${rp(t.total)}</td><td>${stBadge(t)}</td><td>${terkunci(t) ? `<span class="b r">Terkunci</span>` : `<span class="b g">Terbuka</span>`}</td><td class="r"><button class="btn sm" data-act="det" data-id="${t.id}">Rincian</button>${sah(t) ? `<button class="btn sm" data-act="stgagal" data-id="${t.id}" title="Tandai transaksi ini gagal/batal sehingga tidak dihitung sebagai penjualan">Batalkan</button>` : `<button class="btn sm" data-act="stberhasil" data-id="${t.id}" title="Kembalikan transaksi ini sebagai berhasil">Pulihkan</button>`}</td></tr>`).join('') || `<tr><td colspan="7">${pakaiRentang && periodeMasaDepan(dari, sampai) ? 'Belum ada transaksi' : 'Tidak ada transaksi'} pada periode ini.</td></tr>`}</table></div></div>`;
 }
 

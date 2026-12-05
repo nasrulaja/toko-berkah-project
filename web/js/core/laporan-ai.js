@@ -41,6 +41,47 @@ export function tglPanjang(s) {
  */
 export function susunLaporan(jenis, opsi = {}) {
   const { dari = '', sampai = '' } = opsi;
+  const hasil = susunInti(jenis, dari, sampai);
+  return potong(hasil, opsi.batas, opsi.urut);
+}
+
+/**
+ * Terapkan batas jumlah baris dan urutan pada hasil laporan.
+ * Kolom angka pertama sesudah kolom teks dipakai sebagai kunci urut.
+ * | param: hasil (objek laporan), batas (number), urut ('turun'|'naik'|'')
+ */
+function potong(hasil, batas, urut) {
+  const n = Number(batas) || 0;
+  if (!n || !urut || !Array.isArray(hasil.baris) || hasil.baris.length < 2) return hasil;
+
+  // Pilih kolom kunci urut: utamakan kolom bernama Total/Nilai/Omzet/Jumlah,
+  // kalau tidak ada pakai kolom angka pertama (bukan kolom Nomor).
+  const cariIdx = (pola) =>
+    hasil.kolom.findIndex((k) => pola.test(String(k.label || '')) && !k.tengah);
+  let idx = cariIdx(/total|nilai|omzet|pendapatan|subtotal/i);
+  if (idx < 0) idx = cariIdx(/jual|beli|harga|stok|kurang|qty|jumlah/i);
+  if (idx < 0)
+    idx = hasil.kolom.reduce(
+      (a, k, i) => (/Number/i.test(k.tipe || '') && !k.tengah ? i : a),
+      -1
+    );
+  const kunci = idx >= 0 ? idx : 0;
+
+  const baris = hasil.baris
+    .slice()
+    .sort((x, y) => {
+      const a = Number(x[kunci]) || 0;
+      const b = Number(y[kunci]) || 0;
+      return urut === 'naik' ? a - b : b - a;
+    })
+    .slice(0, n)
+    .map((r, i) => [i + 1, ...r.slice(1)]);
+
+  return { ...hasil, baris, judul: hasil.judul + ' — ' + n + ' teratas' };
+}
+
+/** Penyusun isi laporan per jenis. Dipanggil oleh susunLaporan. */
+function susunInti(jenis, dari, sampai) {
 
   if (jenis === 'menipis') {
     const rows = db.produk
