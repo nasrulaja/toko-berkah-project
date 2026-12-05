@@ -99,7 +99,7 @@ export function cariRentang(teks) {
 
 /**
  * Periksa apakah pengguna meminta dibuatkan berkas Excel.
- * | param: teks (string pertanyaan) | return: {jenis, judul, dari, sampai} atau null
+ * | param: teks (string pertanyaan) | return: {jenis, judul, dari, sampai, batas, urut} atau null
  */
 export function deteksiMintaExcel(teks) {
   const t = String(teks || '');
@@ -109,7 +109,20 @@ export function deteksiMintaExcel(teks) {
   if (!jenis) return null;
 
   const { dari, sampai } = cariRentang(t);
-  return { jenis: jenis.id, judul: jenis.judul, dari, sampai };
+
+  // "3 transaksi terbesar" / "10 produk termahal" → ambil N dan arah urutnya.
+  let batas = 0;
+  let urut = '';
+  const mN = t.match(/\b(\d{1,3})\s*(?:transaksi|produk|barang|data|baris|mutasi)?\b/i);
+  if (mN && /besar|tertinggi|termahal|terbanyak|terlaris|atas/i.test(t)) {
+    batas = Math.min(Math.max(Number(mN[1]) || 0, 1), 500);
+    urut = 'turun';
+  } else if (mN && /kecil|terendah|termurah|paling sedikit|bawah/i.test(t)) {
+    batas = Math.min(Math.max(Number(mN[1]) || 0, 1), 500);
+    urut = 'naik';
+  }
+
+  return { jenis: jenis.id, judul: jenis.judul, dari, sampai, batas, urut };
 }
 
 /** Nama jenis laporan untuk ditampilkan ke pengguna. | param: id (string) | return: string */
