@@ -25,7 +25,7 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { kunciAI, simpanKunci, hapusKunci, tanyaAI } from './core/ai.js?v=20261205p';
+import { kunciAI, simpanKunci, hapusKunci, tanyaAI, saringTanya } from './core/ai.js?v=20261205r';
 
 let S = {};
 
@@ -1183,6 +1183,15 @@ export function panduan() {
       if (!q) return;
       inputTanya.value = '';
       tambah('q', q);
+      // Saring dulu di perangkat: pertanyaan di luar topik langsung ditolak
+      // tanpa memanggil Groq (hemat kuota & jawaban pasti konsisten).
+      const tolak = saringTanya(q);
+      if (tolak) {
+        tambah('a', tolak);
+        riwayat.length = 0; // topik berganti: mulai percakapan baru
+        inputTanya.focus();
+        return;
+      }
       const nunggu = tambah('a', 'Sedang mencari di panduan…');
       nunggu.classList.add('nunggu');
       tombol.disabled = true;
@@ -1209,7 +1218,7 @@ export function panduan() {
   </div></div>
   <div class="card pd-bagian" id="p-ai"><div class="ch"><h4>Tanya AI ${tip('Asisten ini menjawab hanya berdasarkan isi panduan di halaman ini. Kunci API disimpan di perangkat ini saja, tidak ikut terkirim ke internet atau ke repo.')}</h4><button type="button" class="btn sm" id="p-lupa" hidden>Hapus kunci</button></div><div class="cb">
     <form id="p-key" class="p-key" autocomplete="off"><label for="p-key-in">Kunci API Groq</label><div class="p-key-b"><input id="p-key-in" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false"><button class="btn bp" type="submit">Simpan</button></div><small>Kunci disimpan di perangkat ini (bukan di kode), jadi aman walau web ini terbuka untuk umum. Dapatkan kunci gratis di console.groq.com/keys. Isi ulang bila memakai perangkat lain.</small></form>
-    <form id="p-tanya" hidden autocomplete="off"><div class="p-key-b"><input id="p-q" type="text" placeholder="Misal: bagaimana cara menambah stok?" autocomplete="off" aria-label="Pertanyaan untuk AI"><button class="btn bp" type="submit" id="p-kirim">Tanya</button></div></form>
+    <form id="p-tanya" hidden autocomplete="off"><div class="p-key-b"><input id="p-q" type="text" placeholder="Misal: bagaimana cara menambah stok?" autocomplete="off" aria-label="Pertanyaan untuk AI"><button class="btn bp" type="submit" id="p-kirim">Tanya</button></div><small>Asisten ini hanya menjawab soal aplikasi Toko Berkah. Pertanyaan di luar itu akan ditolak.</small></form>
     <div id="p-log" class="p-log" role="log" aria-live="polite"></div>
   </div></div>
   <div class="card pd-bagian" id="pd-mulai"><div class="ch"><h4>Mulai dari mana?</h4></div><div class="cb gd">${langkah
