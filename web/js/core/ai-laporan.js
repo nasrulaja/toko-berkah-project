@@ -1,0 +1,118 @@
+/* ==========================================================================
+   TOKO BERKAH — core/ai-laporan.js
+   Deteksi permintaan "buatkan Excel" dari pertanyaan pengguna.
+
+   KENAPA DIKERJAKAN DI SINI, BUKAN DI MODEL
+   Model bahasa tidak boleh diberi tugas membuat berkas: ia bisa mengarang
+   nama produk, angka, atau tanggal. Yang benar adalah aplikasi membaca data
+   asli dari database lalu menyusun Excel-nya sendiri. Model hanya bertugas
+   membalas dengan sopan. Jadi di sini kita hanya MENDETEKSI NIAT, lalu
+   pemanggilnya (pages.js) yang membuat berkas dari data sungguhan.
+   ========================================================================== */
+
+/** Kata yang menandakan pengguna ingin berkas Excel, bukan sekadar bertanya. */
+const MINTA_BERKAS =
+  /\b(excel|xls|xlsx|unduh|download|ekspor|export|kirim(kan)?|buat(kan)?|cetak|simpan)\b/i;
+
+/** Jenis laporan yang bisa dibuat beserta kata pemicunya. */
+const JENIS = [
+  {
+    id: 'menipis',
+    judul: 'Stok Menipis',
+    pola: /\b(menipis|hampir habis|stok habis|perlu diisi|isi ulang|restock|low stock)\b/i
+  },
+  {
+    id: 'transaksi',
+    judul: 'Riwayat Transaksi',
+    pola: /\b(transaksi|penjualan|struk|omzet|riwayat jual)\b/i
+  },
+  {
+    id: 'produk',
+    judul: 'Daftar Produk',
+    pola: /\b(produk|barang|katalog|daftar harga)\b/i
+  },
+  {
+    id: 'mutasi',
+    judul: 'Mutasi Stok',
+    pola: /\b(mutasi|pergerakan stok|barang masuk|barang keluar)\b/i
+  }
+];
+
+/**
+ * Ubah teks tanggal Indonesia jadi objek Date (YYYY-MM-DD).
+ * Menerima: 2026-11-01, 1/11/2026, 1-11-2026, "1 November 2026".
+ * | param: s (string) | return: string 'YYYY-MM-DD' atau ''
+ */
+function keTanggal(s) {
+  const t = String(s || '').trim();
+  if (!t) return '';
+
+  // Sudah format ISO
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+
+  // 1/11/2026 atau 1-11-2026 (hari dulu, gaya Indonesia)
+  m = t.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (m) return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+
+  // "1 November 2026"
+  const bulan = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+  m = t.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
+  if (m) {
+    const i = bulan.indexOf(m[2]);
+    if (i !== -1) return `${m[3]}-${String(i + 1).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+/**
+ * Cari rentang tanggal di dalam pertanyaan.
+ * Contoh yang dikenali:
+ *   "dari 2026-11-01 sampai 2026-11-15"
+ *   "1 November 2026 sampai 15 November 2026"
+ *   "tanggal 5/11/2026"
+ * | param: teks (string) | return: {dari, sampai} — string 'YYYY-MM-DD' (boleh kosong)
+ */
+export function cariRentang(teks) {
+  const t = String(teks || '');
+
+  // Pola "X sampai/s/d/hingga/- Y"
+  const polaRentang =
+    /(\d{1,4}[/-]\d{1,2}[/-]\d{1,4}|\d{1,2}\s+[a-zA-Z]+\s+\d{4})\s*(?:sampai|s\.?d\.?|hingga|s\/d|to|-|–|—)\s*(\d{1,4}[/-]\d{1,2}[/-]\d{1,4}|\d{1,2}\s+[a-zA-Z]+\s+\d{4})/i;
+  let m = t.match(polaRentang);
+  if (m) {
+    const dari = keTanggal(m[1]);
+    const sampai = keTanggal(m[2]);
+    if (dari || sampai) return { dari, sampai };
+  }
+
+  // Satu tanggal saja
+  const polaSatu = /(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{1,2}\s+[a-zA-Z]+\s+\d{4})/;
+  m = t.match(polaSatu);
+  if (m) {
+    const d = keTanggal(m[1]);
+    if (d) return { dari: d, sampai: d };
+  }
+
+  return { dari: '', sampai: '' };
+}
+
+/**
+ * Periksa apakah pengguna meminta dibuatkan berkas Excel.
+ * | param: teks (string pertanyaan) | return: {jenis, judul, dari, sampai} atau null
+ */
+export function deteksiMintaExcel(teks) {
+  const t = String(teks || '');
+  if (!MINTA_BERKAS.test(t)) return null;
+
+  const jenis = JENIS.find((j) => j.pola.test(t));
+  if (!jenis) return null;
+
+  const { dari, sampai } = cariRentang(t);
+  return { jenis: jenis.id, judul: jenis.judul, dari, sampai };
+}
+
+/** Nama jenis laporan untuk ditampilkan ke pengguna. | param: id (string) | return: string */
+export function labelJenis(id) {
+  return (JENIS.find((j) => j.id === id) || {}).judul || '';
+}
