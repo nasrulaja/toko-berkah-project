@@ -26,8 +26,8 @@ import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, toda
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
 import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210b';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210c';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210c';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210d';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210d';
 
 let S = {};
 
@@ -1077,6 +1077,7 @@ export function panduan() {
     ['Bagaimana mencari satu produk dengan cepat?', 'Di Produk & Kategori ketik nama atau kode batang di kotak Cari, pindai kode batangnya dengan alat pemindai, atau pilih kategori dari penyaring.'],
     ['Bagaimana memakai alat pemindai kode batang?', 'Colok alat pemindai USB atau pasangkan lewat Bluetooth, lalu pindai kode batang barang. Cukup arahkan ke kode batang; tidak perlu klik kolom apa pun. Hasil pindai mengisi kolom kode batang atau Cari yang sedang tampil. Untuk mengetes alatnya buka Pengaturan, bagian Alat Pemindai Kode Batang.'],
     ['Bagaimana mengunduh data ke Excel?', 'Tombol hijau Excel ada di Riwayat Transaksi, Laporan, Stok Menipis, dan Tutup Buku. Cadangan semua Produk, Transaksi, dan Mutasi stok ada di Pengaturan, kartu Data & Cadangan.'],
+    ['Bisakah asisten ini membuatkan berkas Excel?', 'Bisa. Ketik permintaan seperti "buatkan stok menipis excel", "buatkan riwayat transaksi dari 1 November 2026 sampai 15 November 2026", "export excel daftar produk", atau "buatkan excel 3 transaksi terbesar". Asisten menyiapkan berkas dari data asli toko lalu menampilkan tombol unduh di bawah jawabannya.'],
     ['Kenapa nama dan kode batang produk tidak bisa diubah?', 'Kode batang adalah identitas barang yang juga tertempel di kemasan dan dipakai riwayat transaksi, jadi dikunci saat ubah produk. Harga, kategori, dan stok minimum tetap bisa diubah.'],
     ['Bagaimana cara tutup buku?', 'Tutup buku dilakukan di aplikasi komputer: isi uang di laci, sistem membandingkannya dengan total penjualan, lalu menyimpan hasilnya. Di web, buka menu Tutup Buku untuk melihat hasilnya.'],
     ['Uang di laci kurang dari catatan sistem, apa yang terjadi?', 'Saat tutup buku di komputer, sistem mencatat selisihnya. Di web, selisih tampil sebagai "Kurang" di Riwayat tutup buku dan dijumlahkan di kotak Total uang kurang, sehingga pemilik toko bisa menelusurinya.'],
@@ -1211,7 +1212,7 @@ export function panduan() {
            supaya tombol unduh selalu muncul. */
         const minta = deteksiMintaExcel(q);
         if (minta) {
-          const data = susunLaporan(minta.jenis, { dari: minta.dari, sampai: minta.sampai });
+          const data = susunLaporan(minta.jenis, { dari: minta.dari, sampai: minta.sampai, batas: minta.batas, urut: minta.urut });
           tunggu.remove();
 
           if (data.kosong) {
