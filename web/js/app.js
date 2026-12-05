@@ -19,7 +19,7 @@
    ========================================================================== */
 
 import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261204a';
-import { $, esc, rp, dt, ico, toast, modal, ask } from './ui.js?v=20261202a';
+import { $, esc, rp, dt, ico, toast, modal, ask, tip } from './ui.js?v=20261202a';
 import { dengarScanner } from './core/scan.js?v=20261204a';
 import {
   terapkanFilter,
@@ -136,7 +136,7 @@ function shell() {
  *  atas = identitas toko, bawah = status sinkron data. CSS menyembunyikannya di layar sempit. */
 function sudutKiri() {
   return `<div class="gx-sudut gx-sudut-atas" aria-hidden="true"><i class="lgi"><img src="assets/logo-ikon.png" alt=""></i><span class="sd-t"><b>Toko Berkah</b><small>Sistem manajemen barang</small></span></div>
-<div class="gx-sudut gx-sudut-bawah"><span class="sd-av sd-ok" aria-hidden="true">${ico('clock')}</span><span class="sd-t"><b class="sd-sb">${statusSinkron().judul}</b><small class="sd-sj">${statusSinkron().ket}</small></span></div>`;
+<div class="gx-sudut gx-sudut-bawah"><span class="sd-av sd-ok" aria-hidden="true">${ico('clock')}</span><span class="sd-t"><b class="sd-sb">${statusSinkron().judul}</b><small class="sd-sj">${statusSinkron().ket}</small></span>${tip('Status sinkron data. Web mengecek database otomatis tiap beberapa detik, jadi perubahan dari kasir atau aplikasi lain muncul sendiri. "Terakhir" adalah jam terakhir data berhasil dimuat. Bila berubah menjadi "Tanpa internet", data di layar bisa tertinggal sampai koneksi kembali.')}</div>`;
 }
 
 /* Status sinkron data (kartu kiri bawah): waktu pengambilan data terakhir yang berhasil. */
