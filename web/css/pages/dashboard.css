@@ -794,5 +794,13 @@ input.ro { background: var(--soft); color: var(--mt, #6b7a90); cursor: not-allow
 .dt-sum .li:nth-child(2) { border-top: 0; }
 .dt-sum .dt-tot { font-size: 20px; color: var(--hd, #092c4c); }
 /* Notifikasi: baris peringatan stok memakai ruang nomor kosong supaya ikon sejajar */
-.nno-k { visibility: hidden; }
+.nno-k { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
 .nt .ntm { min-width: 74px; text-align: right; }
+/* HP: toolbar notifikasi bertumpuk rapi (judul di atas, kontrol selebar kartu) */
+@media (max-width: 640px) {
+  .card > .ch:has(> .nact) { flex-direction: column; align-items: stretch; gap: 10px; }
+  .card > .ch:has(> .nact) .nact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .card > .ch:has(> .nact) .nact .flt { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .card > .ch:has(> .nact) .nact .flt > * { width: 100%; }
+  .card > .ch:has(> .nact) .nact .btn { width: 100%; }
+}
