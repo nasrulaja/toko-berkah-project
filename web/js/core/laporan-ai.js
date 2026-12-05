@@ -1,0 +1,196 @@
+/* ==========================================================================
+   TOKO BERKAH — core/laporan-ai.js
+   Menyusun data laporan dari database untuk diunduh sebagai Excel.
+
+   Semua angka diambil dari db (Supabase), BUKAN dari jawaban model.
+   Jadi berkas yang diunduh selalu cocok dengan isi aplikasi.
+   ========================================================================== */
+
+import { db, sah } from './db.js';
+
+/** Nama kategori dari id. | param: id | return: string */
+const namaKategori = (id) => (db.kategori.find((k) => k.id == id) || {}).nama || '-';
+
+/** Ubah ISO/tanggal jadi 'YYYY-MM-DD' untuk dibandingkan. | param: w | return: string */
+const tglDari = (w) => {
+  const d = new Date(w);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+/** Format waktu jadi teks Indonesia ringkas. | param: w | return: string */
+const waktuId = (w) => {
+  const d = new Date(w);
+  if (Number.isNaN(d.getTime())) return '-';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+/** Tanggal Indonesia panjang, untuk keterangan berkas. | param: s ('YYYY-MM-DD') | return: string */
+export function tglPanjang(s) {
+  if (!s) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  return `${d} ${bulan[m - 1]} ${y}`;
+}
+/**
+ * Susun kolom + baris untuk satu jenis laporan.
+ * | param: jenis ('menipis'|'transaksi'|'produk'|'mutasi'), opsi {dari, sampai}
+ * | return: {judul, kolom, baris, ket, kosong} — kosong=true bila tak ada data
+ */
+export function susunLaporan(jenis, opsi = {}) {
+  const { dari = '', sampai = '' } = opsi;
+
+  if (jenis === 'menipis') {
+    const rows = db.produk
+      .filter((p) => Number(p.stok) <= Number(p.stok_minimum))
+      .sort((a, b) => a.stok - b.stok);
+    return {
+      judul: 'Stok Menipis',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Produk', lebar: 200 },
+        { label: 'Kode Batang', lebar: 110 },
+        { label: 'Kategori', lebar: 120 },
+        { label: 'Stok', tipe: 'Number', tengah: true, lebar: 60 },
+        { label: 'Stok Minimum', tipe: 'Number', tengah: true, lebar: 90 },
+        { label: 'Kurang', tipe: 'Number', tengah: true, lebar: 70 },
+        { label: 'Status', lebar: 80 },
+        { label: 'Harga Beli', tipe: 'Number', uang: true, lebar: 100 },
+        { label: 'Nilai Kulak', tipe: 'Number', uang: true, jumlah: true, lebar: 110 }
+      ],
+      baris: rows.map((p, i) => {
+        const stok = Number(p.stok) || 0;
+        const min = Number(p.stok_minimum) || 0;
+        const kurang = Math.max(0, min - stok);
+        return [
+          i + 1,
+          p.nama,
+          p.barcode || '-',
+          namaKategori(p.kategori_id),
+          stok,
+          min,
+          kurang,
+          stok <= 0 ? 'Habis' : 'Menipis',
+          Number(p.harga_beli) || 0,
+          kurang * (Number(p.harga_beli) || 0)
+        ];
+      }),
+      ket: ['Dibuat: ' + waktuId(new Date()), 'Isi: produk dengan stok sama atau di bawah stok minimum'],
+      kosong: rows.length === 0
+    };
+  }
+
+  if (jenis === 'transaksi') {
+    let rows = db.transaksi.filter(sah);
+    if (dari) rows = rows.filter((t) => tglDari(t.waktu) >= dari);
+    if (sampai) rows = rows.filter((t) => tglDari(t.waktu) <= sampai);
+    rows = rows.slice().sort((a, b) => new Date(a.waktu) - new Date(b.waktu));
+
+    const ket = ['Dibuat: ' + waktuId(new Date())];
+    if (dari || sampai) ket.push(`Periode: ${tglPanjang(dari) || 'awal'} s/d ${tglPanjang(sampai) || 'akhir'}`);
+    else ket.push('Periode: semua data');
+    ket.push('Transaksi berstatus gagal tidak dihitung');
+
+    return {
+      judul: 'Riwayat Transaksi',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Kode', lebar: 130 },
+        { label: 'Waktu', lebar: 120 },
+        { label: 'Total', tipe: 'Number', uang: true, jumlah: true, lebar: 110 },
+        { label: 'Uang Diterima', tipe: 'Number', uang: true, jumlah: true, lebar: 120 },
+        { label: 'Kembalian', tipe: 'Number', uang: true, jumlah: true, lebar: 100 },
+        { label: 'Status', lebar: 80 }
+      ],
+      baris: rows.map((t, i) => [
+        i + 1,
+        t.kode || '-',
+        waktuId(t.waktu),
+        Number(t.total) || 0,
+        Number(t.uang_diterima) || 0,
+        Number(t.kembalian) || 0,
+        'Berhasil'
+      ]),
+      ket,
+      kosong: rows.length === 0
+    };
+  }
+
+
+
+
+  if (jenis === 'produk') {
+    const rows = db.produk.slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
+    return {
+      judul: 'Daftar Produk',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Produk', lebar: 200 },
+        { label: 'Kode Batang', lebar: 110 },
+        { label: 'Kategori', lebar: 120 },
+        { label: 'Stok', tipe: 'Number', tengah: true, lebar: 60 },
+        { label: 'Stok Minimum', tipe: 'Number', tengah: true, lebar: 90 },
+        { label: 'Harga Jual', tipe: 'Number', uang: true, lebar: 100 },
+        { label: 'Harga Beli', tipe: 'Number', uang: true, lebar: 100 },
+        { label: 'Nilai Stok', tipe: 'Number', uang: true, jumlah: true, lebar: 110 }
+      ],
+      baris: rows.map((p, i) => [
+        i + 1,
+        p.nama,
+        p.barcode || '-',
+        namaKategori(p.kategori_id),
+        Number(p.stok) || 0,
+        Number(p.stok_minimum) || 0,
+        Number(p.harga_jual) || 0,
+        Number(p.harga_beli) || 0,
+        (Number(p.stok) || 0) * (Number(p.harga_jual) || 0)
+      ]),
+      ket: ['Dibuat: ' + waktuId(new Date()), `Isi: seluruh produk (${rows.length})`],
+      kosong: rows.length === 0
+    };
+  }
+
+  if (jenis === 'mutasi') {
+    let rows = db.mutasi.slice();
+    if (dari) rows = rows.filter((m) => tglDari(m.waktu) >= dari);
+    if (sampai) rows = rows.filter((m) => tglDari(m.waktu) <= sampai);
+    rows.sort((a, b) => new Date(a.waktu) - new Date(b.waktu));
+
+    const ket = ['Dibuat: ' + waktuId(new Date())];
+    if (dari || sampai) ket.push(`Periode: ${tglPanjang(dari) || 'awal'} s/d ${tglPanjang(sampai) || 'akhir'}`);
+    else ket.push('Periode: semua data');
+
+    return {
+      judul: 'Mutasi Stok',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Waktu', lebar: 120 },
+        { label: 'Produk', lebar: 190 },
+        { label: 'Jenis', lebar: 100 },
+        { label: 'Jumlah', tipe: 'Number', tengah: true, lebar: 70 },
+        { label: 'Stok Sebelum', tipe: 'Number', tengah: true, lebar: 90 },
+        { label: 'Stok Sesudah', tipe: 'Number', tengah: true, lebar: 90 },
+        { label: 'Catatan', lebar: 160 }
+      ],
+      baris: rows.map((m, i) => {
+        const p = db.produk.find((x) => x.id == m.produk_id) || {};
+        return [
+          i + 1,
+          waktuId(m.waktu),
+          p.nama || '-',
+          m.jenis || '-',
+          Number(m.jumlah) || 0,
+          Number(m.stok_sebelum) || 0,
+          Number(m.stok_sesudah) || 0,
+          m.catatan || '-'
+        ];
+      }),
+      ket,
+      kosong: rows.length === 0
+    };
+  }
+
+  return { judul: 'Laporan', kolom: [], baris: [], ket: [], kosong: true };
+}

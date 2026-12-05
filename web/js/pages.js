@@ -25,7 +25,9 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210b';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya } from './core/ai.js?v=20261210b';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210b';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210c';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210c';
 
 let S = {};
 
@@ -1128,15 +1130,31 @@ export function panduan() {
       if (!log) return;
       log.querySelectorAll('.pd-baris').forEach((n) => n.remove());
       if (kosongEl) kosongEl.hidden = riwayat.length > 0;
-      riwayat.forEach((m) => balon(m.role === 'user' ? 'q' : 'a', m.content));
+      riwayat.forEach((m) => balon(m.role === 'user' ? 'q' : 'a', m.content, m.lampiran));
     };
 
-    const balon = (peran, teks) => {
+    const balon = (peran, teks, lampiran) => {
       const baris = document.createElement('div');
       baris.className = 'pd-baris ' + peran;
       const b = document.createElement('div');
       b.className = 'pd-balon ' + peran;
-      b.textContent = teks;
+      const isi = document.createElement('span');
+      isi.textContent = teks;
+      b.appendChild(isi);
+      // Lampiran Excel: tombol unduh di bawah teks, bukan di dalam teks,
+      // supaya teks jawaban tetap bisa disalin apa adanya.
+      if (lampiran && lampiran.data && lampiran.data.baris.length) {
+        const tombolUnduh = document.createElement('button');
+        tombolUnduh.type = 'button';
+        tombolUnduh.className = 'pd-xls';
+        tombolUnduh.innerHTML = ico('unduh') + `<span>${esc(lampiran.label)}</span>`;
+        tombolUnduh.onclick = () => {
+          const d = lampiran.data;
+          const ok = unduhXls(d.judul, d.kolom, d.baris, d.ket);
+          toast(ok ? `${d.baris.length} baris diunduh sebagai Excel` : 'Gagal membuat berkas Excel');
+        };
+        b.appendChild(tombolUnduh);
+      }
       baris.appendChild(b);
       log.appendChild(baris);
       log.scrollTop = log.scrollHeight;
@@ -1186,6 +1204,51 @@ export function panduan() {
       }
       const tunggu = ngetik();
       try {
+        /* --- Permintaan berkas Excel ---
+           Dicek SEBELUM memanggil model. Berkasnya disusun dari data asli
+           di database, jadi angkanya pasti benar. Model hanya dipakai untuk
+           membalas kalimat sopan; bila gagal, balasan cadangan tetap dipakai
+           supaya tombol unduh selalu muncul. */
+        const minta = deteksiMintaExcel(q);
+        if (minta) {
+          const data = susunLaporan(minta.jenis, { dari: minta.dari, sampai: minta.sampai });
+          tunggu.remove();
+
+          if (data.kosong) {
+            const pesanKosong =
+              minta.jenis === 'menipis'
+                ? 'Kabar baik, Bu/Pak. Saat ini tidak ada produk yang stoknya menipis, jadi belum ada berkas yang bisa dibuat.'
+                : 'Maaf, tidak ada data pada periode itu, jadi berkasnya belum bisa dibuat. Coba rentang tanggal lain, ya.';
+            balon('a', pesanKosong);
+            riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: pesanKosong });
+          } else {
+            const label = `Unduh ${data.judul} (${data.baris.length} baris)`;
+            const sapaan = `Siap, Bu/Pak. Berkas ${data.judul} sudah saya siapkan berisi ${data.baris.length} baris data. Silakan tekan tombol di bawah untuk mengunduhnya sebagai Excel.`;
+            const b = balon('a', sapaan, { data, label });
+            riwayat.push(
+              { role: 'user', content: q },
+              { role: 'assistant', content: sapaan, lampiran: { data, label } }
+            );
+            // Minta model menambahkan satu kalimat ramah (opsional, tidak wajib).
+            tanyaAI({ tanya: `Pengguna baru saja dibuatkan berkas Excel "${data.judul}". Balas satu kalimat sopan singkat.`, konteks: konteksAI, riwayat })
+              .then((tambahan) => {
+                if (!tambahan || tambahan === PENOLAKAN) return;
+                const span = b.querySelector('span');
+                if (span) span.textContent = tambahan;
+                const item = riwayat[riwayat.length - 1];
+                if (item && item.lampiran) item.content = tambahan;
+              })
+              .catch(() => {
+                /* balasan cadangan sudah tampil; abaikan */
+              });
+          }
+          setStatus('Siap membantu');
+          sibuk = false;
+          tombol.disabled = false;
+          inputTanya.focus();
+          return;
+        }
+
         const jawab = await tanyaAI({ tanya: q, konteks: konteksAI, riwayat });
         tunggu.remove();
         balon('a', jawab);
