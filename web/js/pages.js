@@ -25,7 +25,7 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya } from './core/ai.js?v=20261206b';
+import { tanyaAI, saringTanya } from './core/ai.js?v=20261207a';
 
 let S = {};
 
@@ -1031,7 +1031,9 @@ export function notifikasi() {
   }</div>`;
 }
 
-/** Halaman Panduan: cara memakai, arti istilah, dan tanya jawab singkat. | param: - | return: string HTML */
+/** Halaman Tanya AI: satu-satunya isi halaman. Bahan jawaban (langkah, istilah, tanya jawab,
+ *  kiat) tetap disimpan di sini tapi tidak ditampilkan — hanya dipakai sebagai konteks AI.
+ *  | param: - | return: string HTML */
 export function panduan() {
   const langkah = [
     ['grid', 'Lihat Beranda', 'Ringkasan toko hari ini: penjualan, laba, stok yang hampir habis, dan barang terlaris. Buka tiap hari untuk melihat kondisi toko.', '#dashboard'],
@@ -1093,9 +1095,9 @@ export function panduan() {
     'Di HP gunakan menu bawah. Menu lain ada di tombol <b>Lainnya</b>.',
     'Alat pemindai bisa dipindai dari halaman mana pun, tanpa membuka jendela apa pun.'
   ];
-  const kecil = (x) => esc(x.join(' ')).toLowerCase();
-  // Konteks untuk AI: seluruh isi panduan, dirangkai jadi satu teks supaya jawabannya
-  // hanya bersumber dari sini (bukan karangan model).
+  // Konteks untuk AI: seluruh bahan (langkah, istilah, tanya jawab, kiat) dirangkai jadi satu
+  // teks supaya jawabannya hanya bersumber dari sini (bukan karangan model). Bahan ini tidak
+  // dirender ke halaman — halaman hanya menampilkan kotak tanya dan log percakapan.
   const konteksAI = [
     'LANGKAH:',
     ...langkah.map(([, tt, d], i) => `${i + 1}. ${tt}: ${d}`),
@@ -1107,7 +1109,7 @@ export function panduan() {
     ...tips.map((x) => '- ' + x.replace(/<[^>]*>/g, ''))
   ].join('\n');
   setTimeout(() => {
-    /* --- Asisten AI: menjawab hanya dari isi panduan di atas --- */
+    /* --- Asisten AI: menjawab hanya dari bahan konteksAI di atas --- */
     const formTanya = $('#p-tanya'),
       inputTanya = $('#p-q'),
       log = $('#p-log'),
