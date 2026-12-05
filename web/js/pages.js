@@ -22,10 +22,10 @@
    ========================================================================== */
 
 import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
-import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210a';
+import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210b';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya } from './core/ai.js?v=20261210a';
+import { tanyaAI, saringTanya } from './core/ai.js?v=20261210b';
 
 let S = {};
 
