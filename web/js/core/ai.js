@@ -8,9 +8,16 @@
 
 /* ==========================================================================
    KONFIG — kunci Groq ditulis di sini.
+
+   PERINGATAN KEAMANAN
+   Kunci ini ikut terkirim ke browser, jadi siapa pun yang membuka
+   View Source / DevTools bisa melihatnya dan memakai kuota kamu.
+   Ini dipakai karena GitHub Pages tidak bisa menjalankan backend.
+   Bila kelak pindah ke hosting ber-backend (Vercel/Railway/Cloudflare
+   Worker), pindahkan kunci ke sana dan kosongkan nilai di bawah.
    ========================================================================== */
 const KONFIG = {
-  kunciGroq: ''
+  kunciGroq: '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'
 };
 
 // Kunci dari kode, dirapikan sekali di awal.
@@ -72,8 +79,8 @@ export function hapusKunci() {
      LAPIS 3  PERIKSA JAWABAN  bila model tetap keluar jalur, jawabannya
                                diganti penolakan baku (lihat PENOLAKAN).
    ========================================================================== */
-const URL_GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'openai/gpt-oss-120b';
+const URL_GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 
 /** Kalimat penolakan baku. Semua jalan keluar-jalur berakhir di teks ini. */
 export const PENOLAKAN =

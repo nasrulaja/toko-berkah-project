@@ -11,5 +11,8 @@ module.exports = {
   DATA_KEY: ANON_KEY,
   // Kunci khusus login (membaca users.password_hash); boleh kosong.
   SERVICE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-  JWT_SECRET: process.env.JWT_SECRET || 'toko-berkah-dev-secret'
+  JWT_SECRET: process.env.JWT_SECRET || 'toko-berkah-dev-secret',
+  // Kunci Groq untuk asisten Tanya AI. Disimpan di .env (diabaikan git),
+  // TIDAK pernah ditulis di berkas web/ supaya tidak bocor ke pengunjung.
+  GROQ_KEY: process.env.GROQ_API_KEY || ''
 };
