@@ -22,10 +22,10 @@
    ========================================================================== */
 
 import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
-import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261208a';
+import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261208b';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya } from './core/ai.js?v=20261208a';
+import { tanyaAI, saringTanya } from './core/ai.js?v=20261208b';
 
 let S = {};
 
@@ -1229,20 +1229,6 @@ export function panduan() {
         inputTanya.focus();
       };
 
-    /* Salin seluruh percakapan ke papan klip. */
-    const tombolSalin = $('#p-salin');
-    if (tombolSalin)
-      tombolSalin.onclick = async () => {
-        const isi = riwayat.map((m) => (m.role === 'user' ? 'Saya: ' : 'AI: ') + m.content).join('\n');
-        if (!isi) return toast('Belum ada percakapan');
-        try {
-          await navigator.clipboard.writeText(isi);
-          toast('Percakapan disalin');
-        } catch {
-          toast('Gagal menyalin');
-        }
-      };
-
     /* Enter kirim, Shift+Enter tidak (input satu baris, jadi cukup Enter). */
     inputTanya.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -1263,7 +1249,6 @@ export function panduan() {
       <span class="pd-av" aria-hidden="true">${ico('help')}</span>
       <span class="pd-chat-id"><b>Asisten Toko Berkah</b><small id="p-status">Siap membantu</small></span>
       <span class="pd-chat-act">
-        <button type="button" class="pd-ib" id="p-salin" title="Salin percakapan" aria-label="Salin percakapan">${ico('salin')}</button>
         <button type="button" class="pd-ib" id="p-reset" title="Mulai percakapan baru" aria-label="Mulai percakapan baru">${ico('ulang')}</button>
       </span>
     </div>
