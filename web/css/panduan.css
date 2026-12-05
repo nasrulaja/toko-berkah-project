@@ -1,66 +1,100 @@
 /* ==========================================================================
    TOKO BERKAH — panduan.css
-   Halaman Tanya AI: kartu percakapan besar bergaya chat (mirip WhatsApp).
-   Bahan jawaban AI (langkah, istilah, tanya jawab, kiat) tidak dirender,
-   jadi gaya untuk kartu langkah/istilah/faq sudah dibuang.
+   Halaman Tanya AI: kartu percakapan besar bergaya chat (mirip WhatsApp),
+   memakai bahasa desain Liquid Glass iOS 26 yang sama dengan sisa aplikasi.
+
+   Aturan penting: JANGAN pakai warna solid (#fff, rgba putih tetap) di sini.
+   Semua permukaan memakai token --ios-* dari light.css supaya ikut kaca dan
+   tetap benar di mode gelap. Gradien kaca + backdrop-filter + rim cahaya
+   adalah tiga hal yang membuat efeknya terasa seperti kaca, bukan sekadar
+   kotak putih transparan.
    ========================================================================== */
+
+/* ---------------------------------------------------------------- judul */
 .pd-hero .cb { padding: 22px; }
 .pd-jd { margin: 0 0 4px; font-size: 22px; color: var(--hd); }
-.pd-sb { margin: 0 0 16px; color: var(--mt, #5b7188); }
+.pd-sb { margin: 0 0 16px; color: var(--tx); }
 
-/* ---------- Kartu chat: mengisi tinggi layar, header + log + form ---------- */
-.pd-chat {
+/* ------------------------------------------------- kartu chat (kaca besar)
+   Tinggi mengikuti layar supaya percakapan terasa lapang. overflow:hidden
+   wajib: tanpa itu sudut membulat tidak memotong latar log di dalamnya.
+   Ditulis .card.pd-chat (bukan .pd-chat saja) supaya pasti menang atas
+   aturan .card di style.css dan light.css yang sudutnya lebih kecil. */
+.card.pd-chat {
   display: flex;
   flex-direction: column;
-  /* 200px = perkiraan tinggi topbar + judul halaman + hero; sisanya untuk chat */
   height: calc(100vh - 260px);
   min-height: 380px;
   overflow: hidden;
   padding: 0;
+  border-radius: var(--ios-r-xl, 28px);
 }
 
-/* Header: avatar, nama, status, tombol aksi */
+/* --------------------------------------------------------------- header */
 .pd-chat-hd {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   flex: none;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--bd);
-  background: color-mix(in srgb, var(--p) 7%, transparent);
+  padding: 13px 16px;
+  /* pita kaca lebih terang dari badan, dipisah garis tipis cahaya */
+  background: linear-gradient(168deg, var(--ios-fill-hi), var(--ios-fill-lo));
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(18px) saturate(190%);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.55);
 }
+
+/* Avatar: bola kaca berwarna dengan rim cahaya */
 .pd-av {
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--p) 16%, transparent);
-  color: var(--p);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--p) 34%, transparent), color-mix(in srgb, var(--p) 12%, transparent));
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 12px color-mix(in srgb, var(--p) 26%, transparent);
+  color: color-mix(in srgb, var(--p) 72%, #092c4c);
 }
-.pd-av svg { width: 20px; height: 20px; }
+.pd-av svg { width: 21px; height: 21px; }
+
 .pd-chat-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .pd-chat-id b { color: var(--hd); font-size: 14px; line-height: 1.3; }
-.pd-chat-id small { color: var(--mt, #5b7188); font-size: 12px; line-height: 1.3; }
-.pd-chat-act { display: flex; gap: 6px; flex: none; }
+.pd-chat-id small { color: var(--tx); font-size: 12px; line-height: 1.3; }
+
+/* Tombol ikon di header: kaca kecil, terangkat saat disentuh */
+.pd-chat-act { display: flex; gap: 7px; flex: none; }
 .pd-ib {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--bd);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.7);
-  color: var(--p);
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: linear-gradient(168deg, var(--ios-fill-hi), var(--ios-fill-lo));
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  backdrop-filter: blur(14px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 12px rgba(31, 94, 150, 0.14);
+  color: color-mix(in srgb, var(--p) 78%, #092c4c);
   cursor: pointer;
-  transition: background 0.15s, transform 0.15s;
+  transition: transform 0.16s, box-shadow 0.16s, background 0.16s;
 }
-.pd-ib svg { width: 16px; height: 16px; }
-.pd-ib:hover { background: var(--soft); transform: translateY(-1px); }
-.pd-ib:active { transform: translateY(0); }
+.pd-ib svg { width: 17px; height: 17px; }
+.pd-ib:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(168deg, var(--ios-fill-hi), var(--ios-fill));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 8px 20px rgba(31, 94, 150, 0.2);
+}
+.pd-ib:active { transform: translateY(0) scale(0.96); }
 
-/* ---------- Log percakapan: latar bergaris seperti chat ---------- */
+/* ------------------------------------------------------ log percakapan
+   Latar dibuat lebih bening daripada kartu supaya balon pesan yang putih
+   terlihat "mengapung" di atas kaca. Motif garis diagonal halus meniru
+   wallpaper chat, tapi opasitasnya sangat rendah agar tidak berisik. */
 .pd-log {
   flex: 1;
   min-height: 0;
@@ -68,71 +102,87 @@
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 14px;
+  gap: 9px;
+  padding: 18px 16px;
   scroll-behavior: smooth;
   background:
-    linear-gradient(color-mix(in srgb, var(--p) 4%, transparent), color-mix(in srgb, var(--p) 4%, transparent)),
-    repeating-linear-gradient(135deg, rgba(31, 94, 150, 0.035) 0 2px, transparent 2px 12px);
+    repeating-linear-gradient(135deg, rgba(31, 94, 150, 0.045) 0 2px, transparent 2px 13px),
+    linear-gradient(180deg, var(--ios-fill-lo), transparent 70%);
 }
 
-/* Keadaan kosong + chip contoh pertanyaan */
-.pd-kosong { margin: auto; text-align: center; max-width: 340px; }
-.pd-kosong-t { margin: 0 0 4px; font-weight: 700; color: var(--hd); font-size: 15px; }
-.pd-kosong-s { margin: 0 0 14px; color: var(--mt, #5b7188); font-size: 13px; line-height: 1.5; }
+/* ------------------------------------------------- keadaan kosong + chip */
+.pd-kosong { margin: auto; text-align: center; max-width: 350px; padding: 10px; }
+.pd-kosong-t { margin: 0 0 4px; font-weight: 700; color: var(--hd); font-size: 15.5px; }
+.pd-kosong-s { margin: 0 0 15px; color: var(--tx); font-size: 13px; line-height: 1.5; }
 .pd-saran { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+/* Chip contoh: kaca pil dengan tepi cahaya, bukan tombol datar */
 .pd-chip {
-  border: 1px solid color-mix(in srgb, var(--p) 35%, transparent);
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--p);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  padding: 7px 13px;
+  padding: 8px 14px;
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s, transform 0.15s;
+  color: color-mix(in srgb, var(--p) 80%, #092c4c);
+  background: linear-gradient(168deg, var(--ios-fill-hi), var(--ios-fill-lo));
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  backdrop-filter: blur(14px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 10px rgba(31, 94, 150, 0.1);
+  transition: transform 0.16s, box-shadow 0.16s, background 0.16s;
 }
-.pd-chip:hover { background: color-mix(in srgb, var(--p) 12%, transparent); transform: translateY(-1px); }
+.pd-chip:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(168deg, var(--ios-fill-hi), color-mix(in srgb, var(--p) 14%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 8px 18px rgba(31, 94, 150, 0.18);
+}
+.pd-chip:active { transform: translateY(0) scale(0.97); }
 
-/* Satu baris balon; q = kanan (kita), a = kiri (AI) */
+/* ------------------------------------------------------------- balon pesan
+   q = pertanyaan kita (kanan, kaca biru), a = jawaban AI (kiri, kaca putih).
+   Sudut dalam yang tajam (5px) meniru bentuk balon chat, sisanya membulat. */
 .pd-baris { display: flex; }
 .pd-baris.q { justify-content: flex-end; }
 .pd-baris.a { justify-content: flex-start; }
 .pd-balon {
   max-width: min(78%, 560px);
-  padding: 9px 13px;
-  border-radius: 14px;
+  padding: 10px 14px;
+  border-radius: var(--ios-r-md, 18px);
   font-size: 13.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  box-shadow: 0 1px 2px rgba(31, 94, 150, 0.08);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
 }
 .pd-balon.q {
-  background: color-mix(in srgb, var(--p) 18%, #fff);
+  background: linear-gradient(158deg, color-mix(in srgb, var(--p) 40%, rgba(255, 255, 255, 0.6)), color-mix(in srgb, var(--p) 22%, rgba(255, 255, 255, 0.35)));
+  border: 1px solid color-mix(in srgb, var(--p) 42%, rgba(255, 255, 255, 0.8));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 10px color-mix(in srgb, var(--p) 20%, transparent);
   color: var(--hd);
-  border-bottom-right-radius: 4px;
+  border-bottom-right-radius: 5px;
 }
 .pd-balon.a {
-  background: #fff;
-  border: 1px solid var(--bd);
-  color: var(--tx);
-  border-bottom-left-radius: 4px;
+  background: linear-gradient(158deg, var(--ios-fill-hi), var(--ios-fill-lo));
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 12px rgba(31, 94, 150, 0.1);
+  color: var(--hd);
+  border-bottom-left-radius: 5px;
 }
 .pd-balon.galat {
-  background: color-mix(in srgb, var(--bad) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+  background: linear-gradient(158deg, color-mix(in srgb, var(--bad) 20%, rgba(255, 255, 255, 0.55)), color-mix(in srgb, var(--bad) 9%, rgba(255, 255, 255, 0.3)));
+  border: 1px solid color-mix(in srgb, var(--bad) 45%, rgba(255, 255, 255, 0.7));
   color: var(--bad);
 }
 
 /* Tiga titik "sedang menulis" */
-.pd-ngetik { display: flex; gap: 4px; align-items: center; padding: 13px; }
+.pd-ngetik { display: flex; gap: 5px; align-items: center; padding: 14px; }
 .pd-ngetik i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--mt, #5b7188);
+  background: color-mix(in srgb, var(--p) 70%, #5b7188);
   animation: pd-titik 1.2s infinite ease-in-out;
 }
 .pd-ngetik i:nth-child(2) { animation-delay: 0.15s; }
@@ -142,45 +192,107 @@
   30% { opacity: 1; transform: translateY(-3px); }
 }
 
-/* ---------- Form kirim: menempel di bawah kartu ---------- */
+/* --------------------------------------------------- form kirim (kaca) */
 .pd-form {
   flex: none;
   margin: 0;
-  padding: 12px 14px;
-  border-top: 1px solid var(--bd);
-  background: rgba(255, 255, 255, 0.6);
+  padding: 13px 16px;
+  background: linear-gradient(168deg, var(--ios-fill-hi), var(--ios-fill-lo));
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(18px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
-.pd-in-b { display: flex; gap: 8px; align-items: center; }
+.pd-in-b { display: flex; gap: 9px; align-items: center; }
+
+/* Input kaca: bening, tepi cahaya, menyala biru saat fokus */
 .pd-in-b input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 46px;
+  padding: 0 20px;
   border-radius: 999px;
-  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(168deg, var(--ios-fill-hi), var(--ios-fill-lo));
+  -webkit-backdrop-filter: blur(14px) saturate(185%);
+  backdrop-filter: blur(14px) saturate(185%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px rgba(31, 94, 150, 0.08);
+  color: var(--hd);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  transition: box-shadow 0.18s, border-color 0.18s;
 }
+.pd-in-b input::placeholder { color: color-mix(in srgb, var(--tx) 78%, transparent); }
+.pd-in-b input:focus {
+  border-color: color-mix(in srgb, var(--p) 60%, rgba(255, 255, 255, 0.8));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 3px color-mix(in srgb, var(--p) 22%, transparent),
+    0 4px 14px color-mix(in srgb, var(--p) 18%, transparent);
+}
+
+/* Tombol kirim: bola kaca biru menyala dengan kilau atas */
 .pd-kirim {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: none;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 50%;
-  background: var(--p);
-  color: #fff;
   cursor: pointer;
-  transition: filter 0.15s, transform 0.15s;
+  background: linear-gradient(158deg, color-mix(in srgb, var(--p) 88%, #ffffff), color-mix(in srgb, var(--p) 72%, #0a3f6b));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -2px 5px rgba(0, 40, 80, 0.25),
+    0 5px 16px color-mix(in srgb, var(--p) 45%, transparent);
+  color: #fff;
+  transition: transform 0.16s, box-shadow 0.16s, filter 0.16s;
 }
 .pd-kirim svg { width: 19px; height: 19px; }
-.pd-kirim:hover { filter: brightness(1.08); transform: translateY(-1px); }
-.pd-kirim:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-.pd-form small { display: block; margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--mt, #5b7188); }
+.pd-kirim:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 5px rgba(0, 40, 80, 0.28),
+    0 9px 24px color-mix(in srgb, var(--p) 55%, transparent);
+}
+.pd-kirim:active { transform: scale(0.95); }
+.pd-kirim:disabled { opacity: 0.5; cursor: not-allowed; transform: none; filter: none; }
 
+.pd-form small {
+  display: block;
+  margin-top: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tx);
+}
+
+/* ------------------------------------------------------------ mode gelap
+   Token --ios-* sudah ikut gelap, tapi tepi putih 0.8 terlalu menyala di
+   atas latar gelap. Di sini tepinya diredupkan dan bayangan dipertajam. */
+:root[data-theme='dark'] .pd-balon.a,
+:root[data-theme='dark'] .pd-ib,
+:root[data-theme='dark'] .pd-chip,
+:root[data-theme='dark'] .pd-in-b input { border-color: rgba(255, 255, 255, 0.16); }
+:root[data-theme='dark'] .pd-av { border-color: rgba(255, 255, 255, 0.2); }
+:root[data-theme='dark'] .pd-balon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme='dark'] .pd-log {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 13px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 70%);
+}
+
+/* --------------------------------------------------------------- HP kecil */
 @media (max-width: 640px) {
   .pd-hero .cb { padding: 16px; }
   .pd-jd { font-size: 19px; }
-  /* HP: pakai tinggi layar nyata supaya chat tetap lega */
-  .pd-chat { height: calc(100vh - 300px); min-height: 320px; }
+  .card.pd-chat { height: calc(100vh - 300px); min-height: 320px; }
   .pd-balon { max-width: 86%; }
-  .pd-log { padding: 12px 10px; }
+  .pd-log { padding: 14px 11px; }
+  .pd-in-b input, .pd-kirim { height: 44px; }
+  .pd-kirim { width: 44px; }
 }
