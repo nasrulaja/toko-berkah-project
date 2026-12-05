@@ -233,5 +233,59 @@ function susunInti(jenis, dari, sampai) {
     };
   }
 
+  if (jenis === 'tutupbuku') {
+    const jn = { harian: 'Harian', bulanan: 'Bulanan', tahunan: 'Tahunan' };
+    let rows = (db.tutup || []).slice();
+    // Periode ditentukan dari tanggal yang ditutup, bukan jam proses.
+    const tglTutup = (x) => tglDari(x.tanggal ? x.tanggal + 'T12:00:00' : x.waktu);
+    if (dari) rows = rows.filter((x) => tglTutup(x) >= dari);
+    if (sampai) rows = rows.filter((x) => tglTutup(x) <= sampai);
+    rows.sort((a, b) => (tglTutup(a) < tglTutup(b) ? 1 : -1));
+
+    const ket = ['Dibuat: ' + waktuId(new Date())];
+    if (dari || sampai) ket.push(`Periode: ${tglPanjang(dari) || 'awal'} s/d ${tglPanjang(sampai) || 'akhir'}`);
+    else ket.push('Periode: semua data');
+
+    let totalSistem = 0,
+      totalFisik = 0;
+    const baris = rows.map((x, i) => {
+      const sistem = Number(x.pendapatan ?? x.total_sistem ?? 0) || 0;
+      const fisik = Number(x.uang_fisik ?? x.total_sistem ?? 0) || 0;
+      const selisih = Number(x.selisih) || 0;
+      totalSistem += sistem;
+      totalFisik += fisik;
+      return [
+        i + 1,
+        `${x.periode || tglPanjang(tglTutup(x)) || '-'} (${jn[x.jenis] || 'Harian'})`,
+        sistem,
+        fisik,
+        selisih,
+        selisih === 0 ? 'Sesuai' : selisih < 0 ? 'Kurang' : 'Lebih'
+      ];
+    });
+
+    ket.push(`Total penjualan sistem: ${baris.length ? totalSistem : 0}`);
+    ket.push(`Total uang di laci: ${baris.length ? totalFisik : 0}`);
+    const selisihTotal = totalFisik - totalSistem;
+    ket.push(
+      `Selisih keseluruhan: ${selisihTotal} (${selisihTotal === 0 ? 'sesuai' : selisihTotal < 0 ? 'kurang' : 'lebih'})`
+    );
+
+    return {
+      judul: 'Riwayat Tutup Buku',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Periode', lebar: 200 },
+        { label: 'Penjualan Sistem', tipe: 'Number', uang: true, lebar: 130 },
+        { label: 'Uang di Laci', tipe: 'Number', uang: true, lebar: 130 },
+        { label: 'Selisih', tipe: 'Number', uang: true, lebar: 110 },
+        { label: 'Status', lebar: 90 }
+      ],
+      baris,
+      ket,
+      kosong: baris.length === 0
+    };
+  }
+
   return { judul: 'Laporan', kolom: [], baris: [], ket: [], kosong: true };
 }

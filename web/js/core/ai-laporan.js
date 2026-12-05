@@ -35,6 +35,11 @@ const JENIS = [
     id: 'mutasi',
     judul: 'Mutasi Stok',
     pola: /\b(mutasi|pergerakan stok|barang masuk|barang keluar)\b/i
+  },
+  {
+    id: 'tutupbuku',
+    judul: 'Riwayat Tutup Buku',
+    pola: /\b(tutup buku|tutupbuku|tutup kas|penutupan kas|selisih kas|uang laci)\b/i
   }
 ];
 
@@ -75,19 +80,25 @@ function keTanggal(s) {
  */
 export function cariRentang(teks) {
   const t = String(teks || '');
+  const TGL = '(?:\\d{1,4}[/-]\\d{1,2}[/-]\\d{1,4}|\\d{1,2}\\s+[a-zA-Z]+(?:\\s+\\d{4})?)';
 
-  // Pola "X sampai/s/d/hingga/- Y"
-  const polaRentang =
-    /(\d{1,4}[/-]\d{1,2}[/-]\d{1,4}|\d{1,2}\s+[a-zA-Z]+\s+\d{4})\s*(?:sampai|s\.?d\.?|hingga|s\/d|to|-|–|—)\s*(\d{1,4}[/-]\d{1,2}[/-]\d{1,4}|\d{1,2}\s+[a-zA-Z]+\s+\d{4})/i;
+  // Pola "X sampai/s/d/hingga/- Y". Tahun boleh hanya ditulis di akhir
+  // ("20 november sampe 5 desember 2026"): tahun itu dipakai untuk kedua sisi.
+  const polaRentang = new RegExp(
+    TGL + '\\s*(?:sampai|sampe|s\\.?d\\.?|hingga|s\\/d|to|-|–|—)\\s*(' + TGL + ')',
+    'i'
+  );
   let m = t.match(polaRentang);
   if (m) {
-    const dari = keTanggal(m[1]);
-    const sampai = keTanggal(m[2]);
+    const tahunAkhir = (m[1].match(/(\d{4})$/) || [])[1];
+    const isiTahun = (s) => (/\d{4}\s*$/.test(s) || !tahunAkhir ? s : s + ' ' + tahunAkhir);
+    const dari = keTanggal(isiTahun(m[0].slice(0, m[0].length - m[1].length).replace(/(sampai|sampe|s\.?d\.?|hingga|s\/d|to|-|–|—)\s*$/i, '').trim()));
+    const sampai = keTanggal(isiTahun(m[1]));
     if (dari || sampai) return { dari, sampai };
   }
 
   // Satu tanggal saja
-  const polaSatu = /(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{1,2}\s+[a-zA-Z]+\s+\d{4})/;
+  const polaSatu = new RegExp('(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}\\s+[a-zA-Z]+\\s+\\d{4})');
   m = t.match(polaSatu);
   if (m) {
     const d = keTanggal(m[1]);

@@ -26,8 +26,8 @@ import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, toda
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
 import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210b';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210d';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210d';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210e';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210e';
 
 let S = {};
 
