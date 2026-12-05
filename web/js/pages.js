@@ -24,7 +24,7 @@
 import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
 import { barChart, donut, spark, short } from './charts.js?v=20261117m';
-import { unduhXls } from './core/excel.js?v=20261127a';
+import { unduhXls } from './core/excel.js?v=20261205c';
 
 let S = {};
 
@@ -42,6 +42,8 @@ const angkaDari = (s) => {
 };
 
 /** Ambil isi tabel dalam sebuah kartu jadi {kolom, baris} siap ekspor.
+ *  Jenis kolom ditentukan dari ISI-nya: angka murni -> Number (uang bila berawalan "Rp"), teks pendek -> rata tengah.
+ *  Kolom yang judulnya mirip angka tapi isinya teks (mis. "Selisih": "Sesuai"/"Kurang Rp1.500") tetap teks.
  *  param: kartu (elemen .card) | return: {kolom, baris} | null bila tak ada tabel */
 function tabelKeData(kartu) {
   const tb = kartu?.querySelector('table');
@@ -53,32 +55,45 @@ function tabelKeData(kartu) {
   [...barisKepala.cells].forEach((c, i) => {
     if (/^(aksi|action|#)$/i.test(c.textContent.trim())) buang.add(i);
   });
-  const kolom = [];
+  const label = [];
   [...barisKepala.cells].forEach((c, i) => {
-    if (buang.has(i)) return;
-    const label = c.textContent.trim() || 'Kolom ' + (i + 1);
-    // Tebak tipe dari judul: kolom uang/angka dikirim sebagai Number agar bisa dijumlahkan Excel.
-    const tipe = /^(no|total|omzet|harga|stok|jumlah|terjual|transaksi|penjualan|uang|selisih|pendapatan|pengeluaran|margin|laba|rata|qty|barang)/i.test(label)
-      ? 'Number'
-      : 'String';
-    kolom.push({ label, tipe, lebar: tipe === 'Number' ? 90 : 150 });
+    if (!buang.has(i)) label.push(c.textContent.replace(/\s+/g, ' ').trim() || 'Kolom ' + (i + 1));
   });
-  const baris = [];
+  const mentah = [];
   [...tb.rows].forEach((r) => {
     if (r === barisKepala || r.querySelector('th')) return;
     // Lewati baris "kosong" (colspan penuh berisi pesan "Tidak ada data").
     if (r.cells.length === 1 && r.cells[0].hasAttribute('colspan')) return;
     const isi = [];
     [...r.cells].forEach((c, i) => {
-      if (buang.has(i)) return;
-      const teks = c.textContent.replace(/\s+/g, ' ').trim();
-      const k = kolom[isi.length];
-      isi.push(k?.tipe === 'Number' ? angkaDari(teks) : teks);
+      if (!buang.has(i)) isi.push(c.textContent.replace(/\s+/g, ' ').trim());
     });
-    if (isi.length) baris.push(isi);
+    if (isi.length) mentah.push(isi);
   });
-  return baris.length ? { kolom, baris } : null;
+  if (!mentah.length) return null;
+  const angka = /^[+-]?\s*(Rp\s*)?[+-]?\d[\d.]*(,\d+)?$/;
+  const kolom = label.map((lb, i) => {
+    const sel = mentah.map((r) => r[i] ?? '').filter((t) => t !== '');
+    const semuaAngka = sel.length > 0 && sel.every((t) => angka.test(t));
+    const uang = semuaAngka && sel.some((t) => /Rp/.test(t));
+    const panjang = Math.max(lb.length, ...sel.map((t) => t.length));
+    const tengah = /^no$/i.test(lb) || (!semuaAngka && sel.length > 0 && Math.max(...sel.map((t) => t.length)) <= 16);
+    return {
+      label: lb,
+      tipe: semuaAngka ? 'Number' : 'String',
+      uang,
+      tengah,
+      // jumlahkan hanya kolom uang yang bukan harga satuan/rata-rata/selisih
+      jumlah: uang && !/^(harga|rata|selisih|margin)/i.test(lb),
+      lebar: /^no$/i.test(lb) ? 40 : Math.min(260, Math.max(semuaAngka ? 80 : 70, Math.round(panjang * 7.2) + 22))
+    };
+  });
+  const baris = mentah.map((r) => kolom.map((k, i) => (k.tipe === 'Number' ? angkaDari(r[i]) : r[i] ?? '')));
+  return { kolom, baris };
 }
+
+/** Keterangan di bawah judul berkas Excel: waktu cetak (+ filter bila ada). | param: baris tambahan | return: string[] */
+const ketCetak = (...lain) => [...lain.filter(Boolean), 'Dicetak: ' + new Date().toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':').replace(' pukul', ',')];
 
 /** Klik tombol [data-xls]: unduh tabel pada kartu itu sebagai Excel. */
 function eksporKartu(btn) {
@@ -86,7 +101,7 @@ function eksporKartu(btn) {
   const judul = btn.dataset.xls || kartu?.querySelector('h4')?.textContent.trim() || 'Data';
   const data = tabelKeData(kartu);
   if (!data) return toast('Tidak ada data untuk diunduh');
-  const ok = unduhXls(judul.replace(/\s*\(\d+.*?\)\s*$/, ''), data.kolom, data.baris);
+  const ok = unduhXls(judul.replace(/\s*\(\d+.*?\)\s*$/, ''), data.kolom, data.baris, ketCetak());
   toast(ok ? `${data.baris.length} baris diunduh sebagai Excel` : 'Gagal membuat berkas Excel');
 }
 /* ---- Pilihan unduhan Excel ----
@@ -96,6 +111,7 @@ function eksporKartu(btn) {
    Bawaan jendela = filter yang sedang aktif di halaman, sehingga cukup menekan "Unduh". */
 const OPSI_XLS = () => ({
   'Riwayat Transaksi': {
+    tanpaJumlah: true, // berisi transaksi gagal juga, jadi jumlah total menyesatkan
     fn: transaksi,
     k: { p: 'tp', d: 'tpDari', s: 'tpSampai', st: 'ts' },
     status: [['', 'Semua status'], ['berhasil', 'Berhasil'], ['gagal', 'Gagal']]
@@ -104,6 +120,14 @@ const OPSI_XLS = () => ({
     fn: hasilTutupBuku,
     k: { p: 'tbp', d: 'tbDari', s: 'tbSampai', st: 'tbs' },
     status: [['', 'Semua status'], ['sesuai', 'Sesuai'], ['selisih', 'Ada selisih']]
+  },
+  'Riwayat Mutasi Stok': {
+    fn: stok,
+    k: { p: 'mup', d: 'muDari', s: 'muSampai', st: 'mj' },
+    semua: 'muSemua',
+    tanpaJumlah: true,
+    status: [['', 'Semua jenis'], ...Object.entries(jb).map(([v, x]) => [v, x[1]])],
+    labelStatus: 'Jenis'
   },
   'Laporan Transaksi Terbanyak': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } },
   'Laporan Produk Terlaris': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } }
@@ -125,7 +149,7 @@ function dialogXls(btn) {
     `<p class="note" style="margin:0 0 12px">Pilih data yang mau diunduh. Bawaannya mengikuti filter yang sedang aktif di halaman.</p>
     <div class="fg"><label for="xp">Periode</label><select id="xp" name="p"><optgroup label="Periode cepat">${tetap.map(o).join('')}</optgroup>${bulan.length ? `<optgroup label="Per bulan">${bulan.map(o).join('')}</optgroup>` : ''}<option value="rentang"${p0 === 'rentang' ? ' selected' : ''}>Pilih tanggal…</option></select></div>
     <div class="fg" id="xr" ${p0 === 'rentang' ? '' : 'hidden'}><label>Rentang tanggal</label><span class="rgx on" style="display:flex"><input type="date" name="d" value="${esc(S[k.d] || '')}" max="${hariIniKunci()}" aria-label="Tanggal mulai"><span class="rgx-s">s/d</span><input type="date" name="s" value="${esc(S[k.s] || '')}" max="${hariIniKunci()}" aria-label="Tanggal akhir"></span></div>
-    ${cfg.status ? `<div class="fg"><label for="xs">Status</label><select id="xs" name="st">${cfg.status.map(([v, l]) => `<option value="${v}"${v === st0 ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}`,
+    ${cfg.status ? `<div class="fg"><label for="xs">${cfg.labelStatus || 'Status'}</label><select id="xs" name="st">${cfg.status.map(([v, l]) => `<option value="${v}"${v === st0 ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}`,
     'Unduh',
     (f) => {
       if (f.p === 'rentang' && !f.d && !f.s) {
@@ -134,12 +158,14 @@ function dialogXls(btn) {
       }
       const simpanS = {};
       Object.values(k).forEach((x) => (simpanS[x] = S[x]));
+      if (cfg.semua) simpanS[cfg.semua] = S[cfg.semua];
       let data = null;
       try {
         S[k.p] = f.p;
         S[k.d] = f.p === 'rentang' ? f.d : '';
         S[k.s] = f.p === 'rentang' ? f.s : '';
         if (k.st) S[k.st] = f.st || '';
+        if (cfg.semua) S[cfg.semua] = true;
         const doc = new DOMParser().parseFromString(cfg.fn(), 'text/html');
         const tombol = [...doc.querySelectorAll('[data-xls]')].find((x) => x.dataset.xls === nama);
         data = tabelKeData(tombol ? tombol.closest('.card') : null);
@@ -147,11 +173,14 @@ function dialogXls(btn) {
         Object.entries(simpanS).forEach(([x, v]) => (S[x] = v));
         setTimeout(() => shellRef && shellRef(), 60); // gambar ulang halaman asli dengan filter aslinya
       }
+      if (data && cfg.tanpaJumlah) data.kolom.forEach((c) => (c.jumlah = false));
       if (!data) {
         toast('Tidak ada data pada pilihan ini');
         return false;
       }
-      const ok = unduhXls(nama, data.kolom, data.baris);
+      const lbP = f.p === 'rentang' ? (f.d && f.s && f.d !== f.s ? tglId(f.d) + ' s/d ' + tglId(f.s) : tglId(f.d || f.s)) : (opsi.find(([x]) => x === f.p) || [, 'Semua data'])[1],
+        lbS = cfg.status && f.st ? (cfg.status.find(([x]) => x === f.st) || [, ''])[1] : '';
+      const ok = unduhXls(nama, data.kolom, data.baris, ketCetak('Periode: ' + lbP + (lbS ? ' · ' + (cfg.labelStatus || 'Status') + ': ' + lbS : '')));
       toast(ok ? `${data.baris.length} baris diunduh sebagai Excel` : 'Gagal membuat berkas Excel');
     }
   );
@@ -1161,26 +1190,60 @@ export function stok() {
       simpanLaluTampilkan(p.id, 'Stok diperbarui');
     };
   }, 0);
-  const fj = jb[S.mj] ? S.mj : '',
-    semua = [...db.mutasi].reverse().filter((m) => !fj || m.jenis === fj),
-    rec = semua.slice(0, 200);
+  const opsiM = opsiPeriode(),
+    mp = S.mup === 'rentang' ? 'rentang' : opsiM.some(([k]) => k === S.mup) ? S.mup : 'semua',
+    pakaiRentangM = mp === 'rentang',
+    dariM = S.muDari || '',
+    sampaiM = S.muSampai || '',
+    fj = jb[S.mj] ? S.mj : '',
+    seluruh = [...db.mutasi].reverse(),
+    semua = dalamPeriode(seluruh, mp, dariM, sampaiM).filter((m) => !fj || m.jenis === fj),
+    // tampilan di layar dibatasi 200 terbaru; unduhan Excel (S.muSemua) membawa semuanya
+    rec = S.muSemua ? semua : semua.slice(0, 200),
+    opsiTetapM = opsiM.filter(([k]) => !String(k).startsWith('bl:')),
+    opsiBulanM = opsiM.filter(([k]) => String(k).startsWith('bl:')),
+    opsiHtmlM = ([k, v]) => `<option value="${k}"${k === mp ? ' selected' : ''}>${v}</option>`;
   setTimeout(() => {
-    const e = $('#fjenis');
+    const e = $('#fjenis'),
+      f = $('#fmup');
     if (e)
       e.onchange = () => {
         S.mj = e.value;
         shellRef();
       };
+    if (f)
+      f.onchange = () => {
+        S.mup = f.value;
+        if (S.mup === 'rentang' && !S.muDari && !S.muSampai) {
+          S.muDari = tglKunci(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+          S.muSampai = hariIniKunci();
+        }
+        shellRef();
+      };
   });
+  pasangTanggal(
+    'mu',
+    (a, b) => {
+      S.mup = 'rentang';
+      S.muDari = a;
+      S.muSampai = b;
+    },
+    () => {
+      S.mup = 'semua';
+      S.muDari = '';
+      S.muSampai = '';
+    },
+    shellRef
+  );
   return `<div class="card"><div class="ch"><h4>Catat Mutasi / Penyesuaian Stok</h4></div><div class="cb"><form id="mform"><div class="row"><div class="fg"><label for="mpcari">Produk</label>${kotakProduk('mp', S.mpid)}<small class="hint" id="mhint"></small></div><div class="fg"><label>Jenis Mutasi</label><select id="mjenis"><option value="masuk">Barang Masuk (+)</option><option value="keluar">Barang Keluar (-)</option><option value="penyesuaian">Penyesuaian (ubah stok langsung)</option></select></div></div><div class="row"><div class="fg"><label id="mjml-l" for="mjml">Jumlah</label><input id="mjml" type="number" min="1" step="1" required></div><div class="fg" id="mhb-w"><label for="mhb">Harga beli (Rp)</label><input id="mhb" type="number" min="0" step="any"></div></div><div class="fg"><label for="mcat">Catatan / alasan</label><input id="mcat" placeholder="Misal: rusak, hilang, bonus pemasok"></div><button class="btn bp">Simpan</button></form></div></div>
-  <div class="card"><div class="ch"><h4>Riwayat Mutasi Stok (${rec.length}${semua.length > rec.length ? ' terbaru' : ''})</h4><div class="flt"><select id="fjenis" aria-label="Saring jenis mutasi"><option value="">Semua jenis</option>${Object.entries(jb).map(([k, v]) => `<option value="${k}"${k === fj ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></div></div><p class="note" style="margin:0;padding:12px 20px 0">Kolom <b>Perubahan</b> = selisih stok: <b class="pos">+</b> artinya stok bertambah, <b class="neg">−</b> artinya stok berkurang (dibanding kolom Sebelum).</p><div class="tw"><table data-size="5"><tr><th>No</th><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Perubahan</th><th class="r">Sebelum</th><th class="r">Sesudah</th><th>Catatan</th></tr>
+  <div class="card"><div class="ch"><div class="ch-baris"><h4>Riwayat Mutasi Stok (${rec.length}${semua.length > rec.length ? ' terbaru' : ''}${mp !== 'semua' || fj ? ' dari ' + seluruh.length : ''})</h4>${rec.length ? btnXls('Riwayat Mutasi Stok') : ''}</div><div class="flt"><select id="fmup" aria-label="Saring periode mutasi"><optgroup label="Periode cepat">${opsiTetapM.map(opsiHtmlM).join('')}</optgroup>${opsiBulanM.length ? `<optgroup label="Per bulan">${opsiBulanM.map(opsiHtmlM).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentangM ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${pakaiRentangM ? kotakTanggal('mu', dariM, sampaiM, true) : ''}<select id="fjenis" aria-label="Saring jenis mutasi"><option value="">Semua jenis</option>${Object.entries(jb).map(([k, v]) => `<option value="${k}"${k === fj ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></div></div><p class="note" style="margin:0;padding:12px 20px 0">Kolom <b>Perubahan</b> = selisih stok: <b class="pos">+</b> artinya stok bertambah, <b class="neg">−</b> artinya stok berkurang (dibanding kolom Sebelum).</p><div class="tw"><table data-size="5"><tr><th>No</th><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Perubahan</th><th class="r">Sebelum</th><th class="r">Sesudah</th><th>Catatan</th></tr>
   ${rec
     .map((m, i) => {
       const p = prod(m.produk_id),
         info = jb[m.jenis] || ['n', m.jenis];
       return `<tr><td>${i + 1}</td><td>${dt(m.waktu)}</td><td>${esc(p?.nama || '(produk dihapus)')}</td><td><span class="b ${info[0]}">${info[1]}</span></td><td class="r ${m.jumlah < 0 ? 'neg' : 'pos'}">${m.jumlah > 0 ? '+' + m.jumlah : m.jumlah}</td><td class="r">${m.stok_sebelum}</td><td class="r">${m.stok_sesudah}</td><td>${esc(m.catatan || '-')}</td></tr>`;
     })
-    .join('') || '<tr><td colspan="8">Tidak ada mutasi dengan jenis ini.</td></tr>'}</table></div></div>`;
+    .join('') || '<tr><td colspan="8">Tidak ada mutasi pada pilihan ini.</td></tr>'}</table></div></div>`;
 }
 
 /** Render ulang target halaman ini. | param: - | return: string HTML */
