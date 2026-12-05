@@ -19,7 +19,7 @@
    ========================================================================== */
 
 import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261204a';
-import { $, esc, rp, dt, ico, toast, modal, ask, tip } from './ui.js?v=20261202a';
+import { $, esc, rp, dt, ico, toast, modal, ask, tip } from './ui.js?v=20261208a';
 import { dengarScanner } from './core/scan.js?v=20261204a';
 import {
   terapkanFilter,
@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261207a';
+} from './pages.js?v=20261208a';
 
 const PG = {
   dashboard: { t: 'Beranda', s: '', html: dashboard },
@@ -57,18 +57,20 @@ const PG = {
   pengaturan: { t: 'Pengaturan', s: 'Pengaturan aplikasi dan data toko', html: pengaturan }
 };
 
+/* Nama menu sidebar WAJIB sama dengan judul halaman di bar atas (PG[].t).
+   Kalau salah satu diganti, ganti juga pasangannya supaya tidak beda sebutan. */
 const NAV = [
   [
     'UTAMA',
     [
       ['dashboard', 'grid', 'Beranda'],
-      ['notifikasi', 'bell', 'Notifikasi']
+      ['notifikasi', 'bell', 'Semua Notifikasi']
     ]
   ],
   [
     'INVENTARIS',
     [
-      ['produk', 'box', 'Produk & Kategori'],
+      ['produk', 'box', 'Manajemen Produk'],
       ['stok', 'layers', 'Manajemen Stok'],
       ['stok-menipis', 'alert', 'Stok Menipis']
     ]
@@ -76,7 +78,7 @@ const NAV = [
   [
     'LAPORAN',
     [
-      ['laporan', 'chart', 'Laporan Penjualan'],
+      ['laporan', 'chart', 'Laporan'],
       ['tutup-buku', 'book', 'Tutup Buku'],
       ['transaksi', 'recv', 'Riwayat Transaksi']
     ]

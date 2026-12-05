@@ -22,10 +22,10 @@
    ========================================================================== */
 
 import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
-import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261202a';
+import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261208a';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya } from './core/ai.js?v=20261207a';
+import { tanyaAI, saringTanya } from './core/ai.js?v=20261208a';
 
 let S = {};
 
@@ -1113,60 +1113,180 @@ export function panduan() {
     const formTanya = $('#p-tanya'),
       inputTanya = $('#p-q'),
       log = $('#p-log'),
-      tombol = $('#p-kirim');
+      tombol = $('#p-kirim'),
+      statusEl = $('#p-status'),
+      kosongEl = $('#p-kosong');
     if (!formTanya) return;
 
-    const tambah = (peran, teks) => {
-      const d = document.createElement('div');
-      d.className = 'p-msg ' + peran;
-      d.textContent = teks;
-      log.appendChild(d);
-      log.scrollTop = log.scrollHeight;
-      return d;
+    const SAPA = 'Halo! Saya asisten Toko Berkah. Tanya apa saja soal stok, produk, laporan, atau tutup buku.';
+    let riwayat = [];
+    let sibuk = false;
+
+    /* Samakan isi log dengan riwayat: satu balon per pesan. Dipakai saat halaman
+       digambar ulang (mis. setelah data berubah) supaya percakapan tidak hilang. */
+    const gambarUlang = () => {
+      if (!log) return;
+      log.querySelectorAll('.pd-baris').forEach((n) => n.remove());
+      if (kosongEl) kosongEl.hidden = riwayat.length > 0;
+      riwayat.forEach((m) => balon(m.role === 'user' ? 'q' : 'a', m.content));
     };
-    const riwayat = [];
-    formTanya.onsubmit = async (e) => {
-      e.preventDefault();
-      const q = inputTanya.value.trim();
-      if (!q) return;
-      inputTanya.value = '';
-      tambah('q', q);
+
+    const balon = (peran, teks) => {
+      const baris = document.createElement('div');
+      baris.className = 'pd-baris ' + peran;
+      const b = document.createElement('div');
+      b.className = 'pd-balon ' + peran;
+      b.textContent = teks;
+      baris.appendChild(b);
+      log.appendChild(baris);
+      log.scrollTop = log.scrollHeight;
+      return b;
+    };
+
+    const setStatus = (t) => {
+      if (statusEl) statusEl.textContent = t;
+    };
+
+    /* Gelembung "sedang menulis" (tiga titik) selama menunggu jawaban. */
+    const ngetik = () => {
+      const baris = document.createElement('div');
+      baris.className = 'pd-baris a';
+      baris.innerHTML = '<div class="pd-balon a pd-ngetik"><i></i><i></i><i></i></div>';
+      log.appendChild(baris);
+      log.scrollTop = log.scrollHeight;
+      setStatus('Sedang menulis…');
+      return baris;
+    };
+
+    const kosongkan = () => {
+      if (!log) return;
+      log.querySelectorAll('.pd-baris').forEach((n) => n.remove());
+      if (kosongEl) kosongEl.hidden = false;
+      log.scrollTop = 0;
+    };
+
+    /* Kirim pertanyaan: dipakai form dan chip saran. */
+    const kirim = async (q) => {
+      if (!q || sibuk) return;
+      sibuk = true;
+      tombol.disabled = true;
+      if (kosongEl) kosongEl.hidden = true;
+      balon('q', q);
       // Saring dulu di perangkat: pertanyaan di luar topik langsung ditolak
       // tanpa memanggil Groq (hemat kuota & jawaban pasti konsisten).
       const tolak = saringTanya(q);
       if (tolak) {
-        tambah('a', tolak);
-        riwayat.length = 0; // topik berganti: mulai percakapan baru
+        balon('a', tolak);
+        riwayat = []; // topik berganti: mulai percakapan baru
+        setStatus('Siap membantu');
+        sibuk = false;
+        tombol.disabled = false;
         inputTanya.focus();
         return;
       }
-      const nunggu = tambah('a', 'Sedang mencari di panduan…');
-      nunggu.classList.add('nunggu');
-      tombol.disabled = true;
+      const tunggu = ngetik();
       try {
         const jawab = await tanyaAI({ tanya: q, konteks: konteksAI, riwayat });
-        nunggu.classList.remove('nunggu');
-        nunggu.textContent = jawab;
+        tunggu.remove();
+        balon('a', jawab);
         riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: jawab });
+        setStatus('Siap membantu');
       } catch (err) {
-        nunggu.classList.remove('nunggu');
-        nunggu.classList.add('galat');
-        nunggu.textContent = err.message || 'Gagal memanggil AI.';
+        tunggu.remove();
+        const b = balon('a', err.message || 'Gagal memanggil AI.');
+        b.classList.add('galat');
+        setStatus('Gagal menjawab');
       } finally {
+        sibuk = false;
         tombol.disabled = false;
         inputTanya.focus();
       }
     };
+
+    formTanya.onsubmit = (e) => {
+      e.preventDefault();
+      const q = inputTanya.value.trim();
+      if (!q) return;
+      inputTanya.value = '';
+      kirim(q);
+    };
+
+    /* Chip contoh pertanyaan (hanya ada saat percakapan masih kosong). */
+    if (kosongEl)
+      kosongEl.querySelectorAll('[data-tanya]').forEach((c) => {
+        c.onclick = () => kirim(c.dataset.tanya);
+      });
+
+    /* Mulai percakapan baru: kosongkan balon dan riwayat, lalu sapa lagi. */
+    const tombolReset = $('#p-reset');
+    if (tombolReset)
+      tombolReset.onclick = () => {
+        if (sibuk) return;
+        riwayat = [];
+        kosongkan();
+        balon('a', SAPA);
+        setStatus('Percakapan baru');
+        inputTanya.focus();
+      };
+
+    /* Salin seluruh percakapan ke papan klip. */
+    const tombolSalin = $('#p-salin');
+    if (tombolSalin)
+      tombolSalin.onclick = async () => {
+        const isi = riwayat.map((m) => (m.role === 'user' ? 'Saya: ' : 'AI: ') + m.content).join('\n');
+        if (!isi) return toast('Belum ada percakapan');
+        try {
+          await navigator.clipboard.writeText(isi);
+          toast('Percakapan disalin');
+        } catch {
+          toast('Gagal menyalin');
+        }
+      };
+
+    /* Enter kirim, Shift+Enter tidak (input satu baris, jadi cukup Enter). */
+    inputTanya.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        formTanya.requestSubmit ? formTanya.requestSubmit() : formTanya.onsubmit(new Event('submit'));
+      }
+    });
+
+    gambarUlang();
     inputTanya.focus();
   }, 0);
   return `<div class="card pd-hero"><div class="cb">
     <h3 class="pd-jd">Tanya AI</h3>
     <p class="pd-sb">Tanyakan apa saja soal aplikasi Toko Berkah: stok, produk, laporan, tutup buku, atau cara memakai menunya.</p>
   </div></div>
-  <div class="card pd-bagian" id="p-ai"><div class="cb">
-    <form id="p-tanya" autocomplete="off"><div class="p-key-b"><input id="p-q" type="text" placeholder="Misal: bagaimana cara menambah stok?" autocomplete="off" aria-label="Pertanyaan untuk AI"><button class="btn bp" type="submit" id="p-kirim">Tanya</button></div><small>Hanya menjawab soal aplikasi Toko Berkah. Pertanyaan di luar itu akan ditolak.</small></form>
-    <div id="p-log" class="p-log" role="log" aria-live="polite"></div>
-  </div></div>`;
+  <div class="card pd-chat" id="p-ai">
+    <div class="pd-chat-hd">
+      <span class="pd-av" aria-hidden="true">${ico('help')}</span>
+      <span class="pd-chat-id"><b>Asisten Toko Berkah</b><small id="p-status">Siap membantu</small></span>
+      <span class="pd-chat-act">
+        <button type="button" class="pd-ib" id="p-salin" title="Salin percakapan" aria-label="Salin percakapan">${ico('salin')}</button>
+        <button type="button" class="pd-ib" id="p-reset" title="Mulai percakapan baru" aria-label="Mulai percakapan baru">${ico('ulang')}</button>
+      </span>
+    </div>
+    <div id="p-log" class="pd-log" role="log" aria-live="polite">
+      <div class="pd-kosong" id="p-kosong">
+        <p class="pd-kosong-t">Mulai percakapan</p>
+        <p class="pd-kosong-s">Pilih contoh pertanyaan di bawah atau ketik sendiri.</p>
+        <div class="pd-saran">
+          <button type="button" class="pd-chip" data-tanya="Bagaimana cara menambah stok barang?">Cara menambah stok</button>
+          <button type="button" class="pd-chip" data-tanya="Apa itu laba kotor?">Arti laba kotor</button>
+          <button type="button" class="pd-chip" data-tanya="Bagaimana cara memakai alat pemindai kode batang?">Pakai pemindai</button>
+          <button type="button" class="pd-chip" data-tanya="Bagaimana cara tutup buku?">Cara tutup buku</button>
+        </div>
+      </div>
+    </div>
+    <form id="p-tanya" class="pd-form" autocomplete="off">
+      <div class="pd-in-b">
+        <input id="p-q" type="text" placeholder="Tulis pertanyaan…" autocomplete="off" aria-label="Pertanyaan untuk AI" maxlength="600">
+        <button class="pd-kirim" type="submit" id="p-kirim" title="Kirim" aria-label="Kirim">${ico('kirim')}</button>
+      </div>
+      <small>Hanya menjawab soal aplikasi Toko Berkah. Pertanyaan di luar itu akan ditolak.</small>
+    </form>
+  </div>`;
 }
 
 /** Halaman stok menipis: hanya produk dengan stok <= stok minimum. | param: - | return: string HTML */
