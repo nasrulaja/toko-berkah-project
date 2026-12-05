@@ -657,3 +657,7 @@ html[data-theme='dark'] .top {
   .main { min-width: 0; max-width: 100%; }
   .main .card > .ch:has(> .nact) { flex-wrap: wrap; row-gap: 10px; }
 }
+
+/* Tanda ? di kartu status sinkron: di ujung kanan kartu */
+.gx-sudut-bawah > .inf { margin-left: auto; flex: 0 0 auto; }
+html:not(.gx-rail-expanded) .gx-sudut-bawah > .inf { display: none; }
