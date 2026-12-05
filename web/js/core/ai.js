@@ -1,26 +1,35 @@
 /* ==========================================================================
    TOKO BERKAH — ai.js
-   Asisten Panduan (opsional) memakai Groq. Dipakai halaman Panduan untuk
-   menjawab pertanyaan dan meringkas bagian.
+   Asisten Tanya AI memakai Groq. Dipakai halaman Panduan.
 
-   PENTING — KUNCI API TIDAK PERNAH DITARUH DI KODE INI.
-   Web ini situs statis: semua berkas JavaScript bisa dibaca siapa pun lewat
-   View Source. Kunci yang ditulis di sini akan langsung dicuri orang lain.
-   Karena itu kunci disimpan di localStorage PERANGKAT pemilik toko (diisi
-   sendiri lewat halaman Panduan), jadi tidak pernah ikut terkirim ke GitHub.
-   Bila perangkat lain dipakai, isi kuncinya lagi di sana.
-
-   BAGIAN 1  KUNCI          kunciAI(), simpanKunci(), hapusKunci()
-   BAGIAN 2  PANGGIL GROQ   tanyaAI()
+   BAGIAN 1  KONFIG & KUNCI  kunciAI(), simpanKunci(), hapusKunci()
+   BAGIAN 2  PANGGIL GROQ    tanyaAI()
    ========================================================================== */
 
 /* ==========================================================================
-   BAGIAN 1 — KUNCI (disimpan di perangkat, bukan di kode)
+   KONFIG — kunci Groq ditulis di sini.
+   ========================================================================== */
+const KONFIG = {
+  kunciGroq: ''
+};
+
+// Kunci dari kode, dirapikan sekali di awal.
+const KUNCI_KODE = String(KONFIG.kunciGroq || '').trim();
+
+/* ==========================================================================
+   BAGIAN 1 — KUNCI
+   Kunci dibaca dari KONFIG di atas (ditulis di kode), dan bila kosong baru
+   memakai kunci yang tersimpan di perangkat ini.
    ========================================================================== */
 const KK = 'berkah_groq_key';
 
-/** Kunci Groq tersimpan di perangkat ini. | param: - | return: string ('' bila belum diisi) */
+/**
+ * Kunci Groq yang dipakai.
+ * Urutan: KONFIG.kunciGroq di kode → kunci tersimpan di perangkat → ''.
+ * | param: - | return: string ('' bila belum ada)
+ */
 export function kunciAI() {
+  if (KUNCI_KODE) return KUNCI_KODE;
   try {
     return (localStorage.getItem(KK) || '').trim();
   } catch {
@@ -28,7 +37,7 @@ export function kunciAI() {
   }
 }
 
-/** Simpan kunci Groq di perangkat ini. | param: k (string) | return: boolean berhasil */
+/** Simpan kunci Groq di perangkat ini (dipakai bila kunci di kode kosong). | param: k (string) | return: boolean */
 export function simpanKunci(k) {
   try {
     const v = String(k || '').trim();
