@@ -650,3 +650,10 @@ html[data-theme='dark'] .top {
 .top .tdate .tjam { display: none; }
 .pg > .ph h2 { display: none; }
 .pg > .ph { margin-top: 2px; }
+
+/* Rail melayang bersifat fixed: cegah konten/halaman bergeser ke samping sehingga tidak pernah tertimpa rail */
+@media (min-width: 992px) {
+  html, body { overflow-x: clip; }
+  .main { min-width: 0; max-width: 100%; }
+  .main .card > .ch:has(> .nact) { flex-wrap: wrap; row-gap: 10px; }
+}
