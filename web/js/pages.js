@@ -578,12 +578,15 @@ const lastDays = (m, n, offset = 0) =>
 
 /** Badge tren persen vs periode sebelumnya. | param: cur, prev, label | return: string HTML */
 const trend = (cur, prev, label) => {
-  if (!prev && !cur) return `${tip('Belum ada data untuk dibandingkan. Persentase perubahan akan muncul setelah ada penjualan.')}<small>${label}</small>`;
-  const info = tip(`Persentase perubahan ${label}. Hijau berarti naik, merah berarti turun. Tulisan Baru berarti belum ada data pembanding.`);
+  // label berbentuk "dibanding 7 hari lalu"; untuk kalimat penjelasan dipakai "7 hari lalu".
+  const pembanding = String(label).replace(/^dibanding\s+/i, '');
+  if (!prev && !cur) return `${tip('Belum ada data untuk dibandingkan. Perbandingan akan muncul setelah ada penjualan.')}<small>${label}</small>`;
+  const info = tip(`Membandingkan angka sekarang dengan ${pembanding}. "Naik" (hijau) berarti lebih besar, "Turun" (merah) berarti lebih kecil, "Baru" berarti belum ada data pembanding.`);
   if (!prev) return `<span class="tr up">${ico('up')}Baru</span>${info}<small>${label}</small>`;
-  const pc = Math.round(((cur - prev) / prev) * 100),
-    up = pc >= 0;
-  return `<span class="tr ${up ? 'up' : 'dn'}">${ico(up ? 'up' : 'down')}${up ? '+' : ''}${pc}%</span>${info}<small>${label}</small>`;
+  const pc = Math.round(((cur - prev) / prev) * 100);
+  if (pc === 0) return `<span class="tr up">${ico('up')}Tetap</span>${info}<small>sama seperti ${pembanding}</small>`;
+  const up = pc > 0;
+  return `<span class="tr ${up ? 'up' : 'dn'}">${ico(up ? 'up' : 'down')}${up ? 'Naik' : 'Turun'} ${Math.abs(pc)}%</span>${info}<small>dari ${pembanding}</small>`;
 };
 
 /** Kartu KPI dengan ikon, nilai, tren, dan sparkline. | param: { c, ic, l, v, f, sp, lnk } | return: string HTML
