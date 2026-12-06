@@ -1,18 +1,81 @@
 /* ==========================================================================
    TOKO BERKAH — core/excel.js
-   Unduh data tabel sebagai berkas Excel (.xls).
+   Unduh data tabel sebagai berkas Excel (.xlsx) lengkap dengan logo toko.
    --------------------------------------------------------------------------
-   KENAPA BUKAN XLSX: pustaka xlsx (SheetJS) ukurannya ratusan KB dan dulu
-   punya celah keamanan; menambah dependensi CDN juga membuat aplikasi butuh
-   internet. Berkas di sini memakai SpreadsheetML 2003 — format XML resmi
-   Microsoft yang dibuka Excel, LibreOffice, dan Google Sheets tanpa peringatan
-   "format tidak cocok" seperti yang muncul pada CSV yang diubah namanya.
+   KENAPA XLSX BUATAN SENDIRI: logo hanya bisa disisipkan ke format .xlsx
+   (format .xls lama tidak punya tempat untuk gambar). Pustaka luar seperti
+   SheetJS berukuran ratusan KB dan butuh internet, jadi berkas .xlsx disusun
+   langsung di sini: .xlsx hanyalah kumpulan berkas XML yang dibungkus ZIP,
+   dan pembungkus ZIP tanpa kompresi cukup ditulis sekitar 40 baris.
 
    Catatan penting: nilai uang dan angka dikirim sebagai NUMBER, bukan teks.
-   Kalau dikirim sebagai teks ("Rp56.500"), Excel tidak bisa menjumlahkannya
-   dan pengguna harus membersihkan datanya sendiri. Karena itu rp() TIDAK
-   dipakai di sini — hanya angka mentah.
+   Kalau dikirim sebagai teks ("Rp56.500"), Excel tidak bisa menjumlahkannya.
    ========================================================================== */
+
+/* ---------------------------------------------------------------- ZIP ---- */
+
+const TABEL_CRC = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+/** CRC-32 sebuah deretan byte (dipakai oleh format ZIP). | param: b (Uint8Array) | return: number */
+function crc32(b) {
+  let c = 0xffffffff;
+  for (let i = 0; i < b.length; i++) c = TABEL_CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * Bungkus berkas-berkas menjadi satu ZIP (tanpa kompresi).
+ * | param: berkas (array {nama, isi: Uint8Array}) | return: Uint8Array
+ */
+function buatZip(berkas) {
+  const bagian = [],
+    pusat = [];
+  let posisi = 0;
+  const u16 = (n) => [n & 255, (n >> 8) & 255];
+  const u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  const enc = new TextEncoder();
+  // Waktu tetap (1 Jan 2026 00:00) — isi berkas tidak bergantung pada jam komputer.
+  const waktu = u16(0),
+    tanggal = u16(((2026 - 1980) << 9) | (1 << 5) | 1);
+  for (const { nama, isi } of berkas) {
+    const n = enc.encode(nama),
+      crc = crc32(isi);
+    const kepala = [
+      ...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...waktu, ...tanggal,
+      ...u32(crc), ...u32(isi.length), ...u32(isi.length), ...u16(n.length), ...u16(0)
+    ];
+    bagian.push(new Uint8Array(kepala), n, isi);
+    pusat.push(
+      new Uint8Array([
+        ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...waktu, ...tanggal,
+        ...u32(crc), ...u32(isi.length), ...u32(isi.length), ...u16(n.length), ...u16(0), ...u16(0),
+        ...u16(0), ...u16(0), ...u32(0), ...u32(posisi)
+      ]),
+      n
+    );
+    posisi += kepala.length + n.length + isi.length;
+  }
+  const ukuranPusat = pusat.reduce((a, x) => a + x.length, 0);
+  const akhir = new Uint8Array([
+    ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(berkas.length), ...u16(berkas.length),
+    ...u32(ukuranPusat), ...u32(posisi), ...u16(0)
+  ]);
+  const semua = [...bagian, ...pusat, akhir];
+  const hasil = new Uint8Array(semua.reduce((a, x) => a + x.length, 0));
+  let o = 0;
+  for (const x of semua) (hasil.set(x, o), (o += x.length));
+  return hasil;
+}
+
+/* ---------------------------------------------------------------- XML ---- */
 
 /** Buang karakter yang tidak sah dalam XML (mis. 0x00–0x08 dari data impor). */
 const xmlBersih = (s) =>
@@ -25,16 +88,7 @@ const xmlEsc = (s) =>
   xmlBersih(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 
 /** Nama sheet Excel tidak boleh >31 karakter atau memuat : \ / ? * [ ] */
-function namaSheet(n) {
-  return (String(n || 'Data').replace(/[:\\/?*[\]]/g, '-').slice(0, 31) || 'Data');
-}
-
-/** Bikin satu sel SpreadsheetML. | param: v (nilai), tipe ('Number'|'String'|'DateTime') */
-function sel(v, tipe) {
-  if (v === null || v === undefined || v === '') return '<Cell/>';
-  if (tipe === 'Number' && Number.isFinite(v)) return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`;
-  return `<Cell><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`;
-}
+const namaSheet = (n) => String(n || 'Data').replace(/[:\\/?*[\]]/g, '-').slice(0, 31) || 'Data';
 
 /** Nomor kolom -> huruf Excel (1 -> A, 27 -> AA). */
 const hurufKolom = (n) => {
@@ -43,98 +97,222 @@ const hurufKolom = (n) => {
   return s;
 };
 
-/** Gaya sel: jenis (t teks, n angka, u uang, c tengah) + selang-seling (z). */
-const gaya = (k, zebra) => `s${k.uang ? 'U' : k.tipe === 'Number' ? (k.tengah ? 'M' : 'N') : k.tengah ? 'C' : 'T'}${zebra ? 'Z' : ''}`;
+/** Gaya sel isi: indeks di cellXfs (4 + jenis*2 + selang-seling). */
+const JENIS = { T: 0, C: 1, M: 2, N: 3, U: 4 };
+const idGaya = (k, zebra) => 4 + JENIS[k.uang ? 'U' : k.tipe === 'Number' ? (k.tengah ? 'M' : 'N') : k.tengah ? 'C' : 'T'] * 2 + (zebra ? 1 : 0);
 
-/** Bikin satu sel dengan gaya. */
-function selG(v, k, zebra) {
-  const id = gaya(k, zebra);
-  if (v === null || v === undefined || v === '') return `<Cell ss:StyleID="${id}"/>`;
-  if (k.tipe === 'Number' && Number.isFinite(v)) return `<Cell ss:StyleID="${id}"><Data ss:Type="Number">${v}</Data></Cell>`;
-  return `<Cell ss:StyleID="${id}"><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`;
-}
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;Rp&quot;#,##0;[Red]-&quot;Rp&quot;#,##0"/><numFmt numFmtId="165" formatCode="#,##0;[Red]-#,##0"/></numFmts>
+<fonts count="6">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="16"/><color rgb="FF092C4C"/><name val="Calibri"/></font>
+<font><i/><sz val="10"/><color rgb="FF5B7188"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><sz val="11"/><color rgb="FF1F2D3D"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FF092C4C"/><name val="Calibri"/></font>
+</fonts>
+<fills count="5">
+<fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF1B6FB5"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF3F8FD"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFEAF2FB"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="4">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border><left style="thin"><color rgb="FFD5E0EB"/></left><right style="thin"><color rgb="FFD5E0EB"/></right><top style="thin"><color rgb="FFD5E0EB"/></top><bottom style="thin"><color rgb="FFD5E0EB"/></bottom><diagonal/></border>
+<border><left style="thin"><color rgb="FF1B6FB5"/></left><right style="thin"><color rgb="FF1B6FB5"/></right><top style="thin"><color rgb="FF1B6FB5"/></top><bottom style="thin"><color rgb="FF1B6FB5"/></bottom><diagonal/></border>
+<border><left/><right/><top style="medium"><color rgb="FF1B6FB5"/></top><bottom style="medium"><color rgb="FF1B6FB5"/></bottom><diagonal/></border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="16">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+${[
+  ['left', 0, 1],
+  ['center', 0, 0],
+  ['center', 1, 0],
+  ['right', 165, 0],
+  ['right', 164, 0]
+]
+  .map(([r, f, ind]) =>
+    [0, 1]
+      .map(
+        (z) =>
+          `<xf numFmtId="${f}" fontId="4" fillId="${z ? 3 : 0}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="${z ? 1 : 0}" applyBorder="1" applyAlignment="1"><alignment horizontal="${r}" vertical="center"${ind ? ' indent="1"' : ''}/></xf>`
+      )
+      .join('')
+  )
+  .join('\n')}
+<xf numFmtId="0" fontId="5" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="5" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+/** Sel teks sebaris. */
+const selTeks = (ref, teks, gaya) =>
+  `<c r="${ref}" s="${gaya}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(teks)}</t></is></c>`;
 
 /**
- * Susun isi berkas SpreadsheetML yang rapi: judul toko, keterangan (periode/status/waktu cetak),
- * kepala tabel berwarna, garis tipis + baris selang-seling, format Rp/angka, baris jumlah untuk kolom uang,
- * kepala beku, saring otomatis (filter), dan tata letak cetak landscape selebar satu halaman.
+ * Susun berkas .xlsx: logo toko, judul, keterangan, kepala tabel berwarna, garis tipis + baris selang-seling,
+ * format Rp/angka, baris jumlah (rumus SUM) untuk kolom uang, kepala beku, saring otomatis, dan cetak landscape.
  * @param {string} judul  nama sheet & judul laporan
  * @param {Array<{label:string, tipe?:string, lebar?:number, uang?:boolean, tengah?:boolean, jumlah?:boolean}>} kolom
  * @param {Array<Array<any>>} baris  array of array, urut sesuai kolom
  * @param {string[]} [ket]  baris keterangan di bawah judul
- * @return {string} XML siap unduh
+ * @param {Uint8Array|null} [logo]  isi berkas PNG logo (boleh kosong)
+ * @return {Uint8Array} isi berkas .xlsx
  */
-export function bikinXls(judul, kolom, baris, ket = []) {
+export function bikinXlsx(judul, kolom, baris, ket = [], logo = null) {
   const n = kolom.length,
-    lebar = kolom
-      .map((k, i) => `<Column ss:Index="${i + 1}" ss:AutoFitWidth="0" ss:Width="${k.lebar || 110}"/>`)
+    akhirKol = hurufKolom(Math.max(n, 1));
+  const rows = [];
+  let r = 1;
+  // Baris 1: tempat logo. Baris 2: judul. Lalu keterangan dan jarak.
+  rows.push(`<row r="${r}" ht="48" customHeight="1"/>`);
+  const gabung = [];
+  r++;
+  rows.push(`<row r="${r}" ht="26" customHeight="1">${selTeks('A' + r, judul, 1)}</row>`);
+  gabung.push(`A${r}:${akhirKol}${r}`);
+  for (const t of ket) {
+    r++;
+    rows.push(`<row r="${r}">${selTeks('A' + r, t, 2)}</row>`);
+    gabung.push(`A${r}:${akhirKol}${r}`);
+  }
+  r++;
+  rows.push(`<row r="${r}" ht="6" customHeight="1"/>`);
+  r++;
+  const barisKepala = r;
+  rows.push(
+    `<row r="${r}" ht="24" customHeight="1">${kolom.map((k, i) => selTeks(hurufKolom(i + 1) + r, k.label, 3)).join('')}</row>`
+  );
+  baris.forEach((data, ri) => {
+    r++;
+    const sel = kolom
+      .map((k, i) => {
+        const ref = hurufKolom(i + 1) + r,
+          v = data[i],
+          g = idGaya(k, ri % 2 === 1);
+        if (v === null || v === undefined || v === '') return `<c r="${ref}" s="${g}"/>`;
+        if (k.tipe === 'Number' && Number.isFinite(v)) return `<c r="${ref}" s="${g}"><v>${v}</v></c>`;
+        return selTeks(ref, v, g);
+      })
       .join('');
-  const gabung = (txt, id, tinggi) =>
-    `<Row${tinggi ? ` ss:Height="${tinggi}"` : ''}><Cell ss:StyleID="${id}" ss:MergeAcross="${Math.max(n - 1, 0)}"><Data ss:Type="String">${xmlEsc(txt)}</Data></Cell></Row>`;
-  const atas = [gabung('Toko Berkah — ' + judul, 'sJudul', 26), ...ket.map((t) => gabung(t, 'sKet')), '<Row ss:Height="6"/>'];
-  const barisKepala = atas.length + 1;
-  const kepala = `<Row ss:Height="24">${kolom.map((k) => `<Cell ss:StyleID="sKepala"><Data ss:Type="String">${xmlEsc(k.label)}</Data></Cell>`).join('')}</Row>`;
-  const isi = baris.map((r, ri) => `<Row ss:Height="20">${kolom.map((k, i) => selG(r[i], k, ri % 2 === 1)).join('')}</Row>`).join('');
-  // Baris jumlah: rumus SUM supaya ikut berubah bila pengguna mengubah angka.
+    rows.push(`<row r="${r}" ht="20" customHeight="1">${sel}</row>`);
+  });
   const awal = barisKepala + 1,
-    akhir = barisKepala + baris.length;
-  const adaJumlah = kolom.some((k) => k.jumlah);
-  const total = adaJumlah
-    ? `<Row ss:Height="22">${kolom
-        .map((k, i) =>
-          k.jumlah
-            ? `<Cell ss:StyleID="sTotU" ss:Formula="=SUM(R${awal}C${i + 1}:R${akhir}C${i + 1})"><Data ss:Type="Number">${baris.reduce((a, r) => a + (Number(r[i]) || 0), 0)}</Data></Cell>`
-            : i === 0
-              ? `<Cell ss:StyleID="sTotT"><Data ss:Type="String">Jumlah</Data></Cell>`
-              : `<Cell ss:StyleID="sTotT"/>`
-        )
-        .join('')}</Row>`
-    : '';
-  const nm = xmlEsc(namaSheet(judul)),
-    rentang = `R${barisKepala}C1:R${akhir}C${n}`;
-  const garis = (w, c) => `<Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="${w}" ss:Color="${c}"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="${w}" ss:Color="${c}"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="${w}" ss:Color="${c}"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="${w}" ss:Color="${c}"/></Borders>`;
-  const sel1 = (id, rata, fmt, zebra) =>
-    `<Style ss:ID="${id}"><Alignment ss:Horizontal="${rata}" ss:Vertical="Center"${rata === 'Center' ? '' : ' ss:Indent="1"'}/>${garis(1, '#D5E0EB')}<Font ss:FontName="Calibri" ss:Size="11" ss:Color="#1F2D3D"/>${zebra ? '<Interior ss:Color="#F3F8FD" ss:Pattern="Solid"/>' : ''}${fmt ? `<NumberFormat ss:Format="${fmt}"/>` : ''}</Style>`;
-  const FUANG = '&quot;Rp&quot;#,##0;[Red]-&quot;Rp&quot;#,##0',
-    FANGKA = '#,##0;[Red]-#,##0';
-  const gayaSel = [
-    ['T', 'Left', ''],
-    ['C', 'Center', ''],
-    ['M', 'Center', '0'],
-    ['N', 'Right', FANGKA],
-    ['U', 'Right', FUANG]
-  ]
-    .map(([k, r, f]) => sel1('s' + k, r, f, false) + sel1('s' + k + 'Z', r, f, true))
+    akhir = r;
+  if (kolom.some((k) => k.jumlah) && baris.length) {
+    r++;
+    const sel = kolom
+      .map((k, i) => {
+        const h = hurufKolom(i + 1);
+        if (k.jumlah) {
+          const total = baris.reduce((a, x) => a + (Number(x[i]) || 0), 0);
+          return `<c r="${h}${r}" s="15"><f>SUM(${h}${awal}:${h}${akhir})</f><v>${total}</v></c>`;
+        }
+        return i === 0 ? selTeks(h + r, 'Jumlah', 14) : `<c r="${h}${r}" s="14"/>`;
+      })
+      .join('');
+    rows.push(`<row r="${r}" ht="22" customHeight="1">${sel}</row>`);
+  }
+  const cols = kolom
+    .map((k, i) => `<col min="${i + 1}" max="${i + 1}" width="${(((k.lebar || 110) / 5.6) | 0) || 12}" customWidth="1"/>`)
     .join('');
-  return `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel">
- <Styles>
-  <Style ss:ID="Default"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
-  <Style ss:ID="sJudul"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="16" ss:Bold="1" ss:Color="#092C4C"/></Style>
-  <Style ss:ID="sKet"><Font ss:FontName="Calibri" ss:Size="10" ss:Italic="1" ss:Color="#5B7188"/></Style>
-  <Style ss:ID="sKepala"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>${garis(1, '#1B6FB5')}<Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1B6FB5" ss:Pattern="Solid"/></Style>
-  ${gayaSel}
-  <Style ss:ID="sTotT"><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B6FB5"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B6FB5"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#092C4C"/><Interior ss:Color="#EAF2FB" ss:Pattern="Solid"/></Style>
-  <Style ss:ID="sTotU"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B6FB5"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B6FB5"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#092C4C"/><Interior ss:Color="#EAF2FB" ss:Pattern="Solid"/><NumberFormat ss:Format="${FUANG}"/></Style>
- </Styles>
- <Names><NamedRange ss:Name="_FilterDatabase" ss:RefersTo="='${nm}'!${rentang}" ss:Hidden="1"/></Names>
- <Worksheet ss:Name="${nm}">
-  <Table>${lebar}${atas.join('')}${kepala}${isi}${total}</Table>
-  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
-   <PageSetup><Layout x:Orientation="Landscape"/><PageMargins x:Bottom="0.6" x:Left="0.5" x:Right="0.5" x:Top="0.6"/></PageSetup>
-   <FitToPage/>
-   <Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight><ValidPrinterInfo/></Print>
-   <Selected/>
-   <FreezePanes/><FrozenNoSplit/><SplitHorizontal>${barisKepala}</SplitHorizontal><TopRowBottomPane>${barisKepala}</TopRowBottomPane><ActivePane>2</ActivePane><Panes><Pane><Number>3</Number></Pane><Pane><Number>2</Number><ActiveRow>${barisKepala}</ActiveRow></Pane></Panes>
-   <ProtectObjects>False</ProtectObjects><ProtectScenarios>False</ProtectScenarios>
-  </WorksheetOptions>
-  <AutoFilter x:Range="${rentang}" xmlns="urn:schemas-microsoft-com:office:excel"/>
- </Worksheet>
-</Workbook>`;
+  const rentang = `A${barisKepala}:${akhirKol}${Math.max(akhir, barisKepala)}`;
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<dimension ref="A1:${akhirKol}${r}"/>
+<sheetViews><sheetView workbookViewId="0" showGridLines="0" tabSelected="1"><pane ySplit="${barisKepala}" topLeftCell="A${barisKepala + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${barisKepala + 1}" sqref="A${barisKepala + 1}"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols>${cols}</cols>
+<sheetData>${rows.join('')}</sheetData>
+<autoFilter ref="${rentang}"/>
+<mergeCells count="${gabung.length}">${gabung.map((g) => `<mergeCell ref="${g}"/>`).join('')}</mergeCells>
+<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+${logo ? '<drawing r:id="rId1"/>' : ''}
+</worksheet>`;
+
+  const nm = xmlEsc(namaSheet(judul));
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const enc = new TextEncoder();
+  const berkas = [
+    {
+      nama: '[Content_Types].xml',
+      isi: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${logo ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}</Types>`
+    },
+    {
+      nama: '_rels/.rels',
+      isi: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`
+    },
+    {
+      nama: 'xl/workbook.xml',
+      isi: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${REL}"><sheets><sheet name="${nm}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${nm}'!$A$${barisKepala}:$${akhirKol}$${Math.max(akhir, barisKepala)}</definedName></definedNames></workbook>`
+    },
+    {
+      nama: 'xl/_rels/workbook.xml.rels',
+      isi: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`
+    },
+    { nama: 'xl/styles.xml', isi: STYLES },
+    { nama: 'xl/worksheets/sheet1.xml', isi: sheet }
+  ].map((b) => ({ nama: b.nama, isi: enc.encode(b.isi) }));
+
+  if (logo) {
+    // Logo 1000x366 piksel ditampilkan setinggi 52 piksel di pojok kiri atas.
+    const cy = 52 * 9525,
+      cx = Math.round((cy * 1000) / 366);
+    berkas.push(
+      {
+        nama: 'xl/worksheets/_rels/sheet1.xml.rels',
+        isi: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`)
+      },
+      {
+        nama: 'xl/drawings/drawing1.xml',
+        isi: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>95250</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>47625</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo Toko Berkah" descr="Logo Toko Berkah"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="${REL}" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`)
+      },
+      {
+        nama: 'xl/drawings/_rels/drawing1.xml.rels',
+        isi: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/image" Target="../media/logo.png"/></Relationships>`)
+      },
+      { nama: 'xl/media/logo.png', isi: logo }
+    );
+  }
+  return buatZip(berkas);
 }
 
-/** Ubah "Laporan Penjualan" + tanggal jadi nama berkas aman: laporan-penjualan-2026-11-27.xls */
+/* ------------------------------------------------------------ UNDUHAN ---- */
+
+let logoCache = null;
+
+/** Ambil berkas logo (sekali saja, lalu disimpan). Gagal = tanpa logo, unduhan tetap jalan. | return: Promise<Uint8Array|null> */
+async function ambilLogo() {
+  if (logoCache) return logoCache;
+  try {
+    const res = await fetch(new URL('../../assets/logo.png', import.meta.url));
+    if (!res.ok) return null;
+    logoCache = new Uint8Array(await res.arrayBuffer());
+  } catch {
+    logoCache = null;
+  }
+  return logoCache;
+}
+
+// Muat logo lebih awal supaya unduhan pertama tidak menunggu.
+ambilLogo();
+
+/** Ubah "Laporan Penjualan" + tanggal jadi nama berkas aman: laporan-penjualan-2026-11-27.xlsx */
 function namaBerkas(judul) {
   const tgl = new Date();
   const p = (n) => String(n).padStart(2, '0');
@@ -143,7 +321,7 @@ function namaBerkas(judul) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
-  return `${dasar || 'data'}-${tgl.getFullYear()}-${p(tgl.getMonth() + 1)}-${p(tgl.getDate())}.xls`;
+  return `${dasar || 'data'}-${tgl.getFullYear()}-${p(tgl.getMonth() + 1)}-${p(tgl.getDate())}.xlsx`;
 }
 
 /**
@@ -152,15 +330,14 @@ function namaBerkas(judul) {
  * @param {Array<{label:string, tipe?:string, lebar?:number}>} kolom
  * @param {Array<Array<any>>} baris
  * @param {string[]} [ket]  baris keterangan di bawah judul
- * @return {boolean} true bila berhasil memicu unduhan
+ * @return {boolean} true bila unduhan dimulai (berkas disusun sesaat setelahnya)
  */
 export function unduhXls(judul, kolom, baris, ket) {
   if (!baris || !baris.length) return false;
-  try {
-    const xml = bikinXls(judul, kolom, baris, ket);
-    // \uFEFF (BOM) supaya Excel di Windows membaca UTF-8 dengan benar;
-    // tanpa ini "Rp" dan nama produk beraksen bisa jadi karakter aneh.
-    const blob = new Blob(['\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  (async () => {
+    const logo = await ambilLogo();
+    const isi = bikinXlsx(judul, kolom, baris, ket, logo);
+    const blob = new Blob([isi], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -171,8 +348,6 @@ export function unduhXls(judul, kolom, baris, ket) {
     a.remove();
     // Beri jeda sebelum dilepas: browser butuh URL tetap hidup saat unduhan mulai.
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    return true;
-  } catch (e) {
-    return false;
-  }
+  })().catch((e) => console.error('Unduh Excel gagal:', e));
+  return true;
 }

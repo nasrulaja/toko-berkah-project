@@ -24,10 +24,11 @@
 import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210j';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
-import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210n';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210n';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210j';
+import { unduhXls } from './core/excel.js?v=20261210o';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210o';
+import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261210o';
+import { jawabAnalisis } from './core/ai-analisis.js?v=20261210o';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210o';
 import { ringkasData } from './core/ai-data.js?v=20261210j';
 
 let S = {};
@@ -533,6 +534,8 @@ export const stBadge = (t) =>
 export { sah };
 
 let shellRef = () => {};
+/** Isian formulir stok yang disiapkan asisten AI; dipakai sekali saat halaman Manajemen Stok dibuka. */
+let isiStokAwal = null;
 export function setShellRef(fn) {
   shellRef = fn;
 }
@@ -1176,7 +1179,8 @@ export function panduan() {
           });
           if (!data || data.kosong || !data.baris.length) return { ...m, lampiran: null };
           // Teks ikut disusun ulang, bukan memakai kalimat yang tersimpan.
-          return { ...m, content: kalimatBerkas(data), lampiran: { data, label: m.lampiran.label } };
+          // Teks jawaban analisis (omzet, saran belanja, dst.) dipertahankan; hanya kalimat berkas biasa yang disusun ulang.
+          return { ...m, content: m.lampiran.analisis ? m.content : kalimatBerkas(data), lampiran: { data, label: m.lampiran.label, analisis: !!m.lampiran.analisis } };
         } catch {
           return { ...m, lampiran: null };
         }
@@ -1191,10 +1195,10 @@ export function panduan() {
       if (!log) return;
       log.querySelectorAll('.pd-baris').forEach((n) => n.remove());
       if (kosongEl) kosongEl.hidden = riwayat.length > 0;
-      riwayat.forEach((m) => balon(m.role === 'user' ? 'q' : 'a', m.content, m.lampiran));
+      riwayat.forEach((m) => balon(m.role === 'user' ? 'q' : 'a', m.content, m.lampiran, m.aksi));
     };
 
-    const balon = (peran, teks, lampiran) => {
+    const balon = (peran, teks, lampiran, aksi) => {
       const baris = document.createElement('div');
       baris.className = 'pd-baris ' + peran;
       const b = document.createElement('div');
@@ -1215,6 +1219,22 @@ export function panduan() {
           toast(ok ? `${d.baris.length} baris diunduh sebagai Excel` : 'Gagal membuat berkas Excel');
         };
         b.appendChild(tombolUnduh);
+      }
+      // Tombol aksi: membuka formulir stok yang sudah terisi dari permintaan pengguna.
+      if (aksi && aksi.tipe === 'isiForm' && aksi.isi) {
+        const tb = document.createElement('button');
+        tb.type = 'button';
+        tb.className = 'pd-xls';
+        tb.innerHTML = ico('layers') + `<span>${esc(aksi.label || 'Buka formulir stok')}</span>`;
+        tb.onclick = () => {
+          const p = prod(aksi.isi.produkId);
+          if (!p) return toast('Produk sudah tidak ada');
+          isiStokAwal = aksi.isi;
+          S.mpid = String(p.id);
+          if (location.hash === '#stok') shellRef();
+          else location.hash = '#stok';
+        };
+        b.appendChild(tb);
       }
       baris.appendChild(b);
       log.appendChild(baris);
@@ -1320,6 +1340,32 @@ export function panduan() {
           return;
         }
 
+        /* --- Pertanyaan angka & saran (omzet, ringkasan, terlaris, saran belanja, dst.) ---
+           Dijawab langsung dari data asli tanpa model, jadi angkanya pasti benar. */
+        const hasilAnalisis = jawabAnalisis(q, cariRentang(q));
+        if (hasilAnalisis) {
+          tunggu.remove();
+          let lamp = null;
+          const L = hasilAnalisis.lampiran;
+          if (L) {
+            const data = susunLaporan(L.jenis, { dari: L.dari, sampai: L.sampai });
+            if (data && !data.kosong && data.baris.length) lamp = { data, label: L.label };
+          }
+          balon('a', hasilAnalisis.teks, lamp, hasilAnalisis.aksi);
+          riwayat.push(
+            { role: 'user', content: q },
+            {
+              role: 'assistant',
+              content: hasilAnalisis.teks,
+              lampiran: lamp ? { jenis: L.jenis, dari: L.dari, sampai: L.sampai, label: L.label, analisis: true } : null,
+              aksi: hasilAnalisis.aksi || null
+            }
+          );
+          simpanChat(riwayat);
+          setStatus('Siap membantu');
+          return;
+        }
+
         const jawab = await tanyaAI({ tanya: q, konteks: konteksAI, riwayat, dataToko: ringkasData(q) });
         tunggu.remove();
         balon('a', jawab);
@@ -1385,7 +1431,7 @@ export function panduan() {
   }, 0);
   return `<div class="card pd-hero"><div class="cb">
     <h3 class="pd-jd">Tanya AI</h3>
-    <p class="pd-sb">Tanyakan apa saja soal aplikasi Toko Berkah: stok, produk, laporan, tutup buku, atau cara memakai menunya.</p>
+    <p class="pd-sb">Tanyakan soal aplikasi Toko Berkah, atau minta bantuan membaca data toko: omzet, barang terlaris, saran belanja, dan hal yang perlu dicek. Hasilnya bisa diunduh sebagai Excel.</p>
   </div></div>
   <div class="card pd-chat" id="p-ai">
     <div class="pd-chat-hd">
@@ -1400,10 +1446,13 @@ export function panduan() {
         <p class="pd-kosong-t">Mulai percakapan</p>
         <p class="pd-kosong-s">Pilih contoh pertanyaan di bawah atau ketik sendiri.</p>
         <div class="pd-saran">
+          <button type="button" class="pd-chip" data-tanya="Ringkas toko hari ini">Ringkasan hari ini</button>
+          <button type="button" class="pd-chip" data-tanya="Berapa omzet minggu ini?">Omzet minggu ini</button>
+          <button type="button" class="pd-chip" data-tanya="Barang apa yang perlu dibeli?">Saran belanja</button>
+          <button type="button" class="pd-chip" data-tanya="Cek apa ada yang janggal di toko">Cek yang janggal</button>
+          <button type="button" class="pd-chip" data-tanya="Produk apa yang paling laku bulan ini?">Produk terlaris</button>
           <button type="button" class="pd-chip" data-tanya="Bagaimana cara menambah stok barang?">Cara menambah stok</button>
           <button type="button" class="pd-chip" data-tanya="Apa itu laba kotor?">Arti laba kotor</button>
-          <button type="button" class="pd-chip" data-tanya="Bagaimana cara memakai alat pemindai kode batang?">Pakai pemindai</button>
-          <button type="button" class="pd-chip" data-tanya="Bagaimana cara tutup buku?">Cara tutup buku</button>
         </div>
       </div>
     </div>
@@ -1412,7 +1461,7 @@ export function panduan() {
         <input id="p-q" type="text" placeholder="Tulis pertanyaan…" autocomplete="off" aria-label="Pertanyaan untuk AI" maxlength="600">
         <button class="pd-kirim" type="submit" id="p-kirim" title="Kirim" aria-label="Kirim">${ico('kirim')}</button>
       </div>
-      <small>Hanya menjawab soal aplikasi Toko Berkah. Pertanyaan di luar itu akan ditolak.</small>
+      <small>Hanya menjawab soal aplikasi dan data Toko Berkah. Angka dihitung langsung dari data toko.</small>
     </form>
   </div>`;
 }
@@ -1454,6 +1503,19 @@ export function stok() {
     /* Produk: kotak cari dan pemilih jadi satu (combobox). Mengetik menyaring daftar;
        memilih produk mengisi id dan menyegarkan isian lain. */
     pasangProduk('mp', syncForm);
+    // Isian dari asisten AI: terapkan sekali, lalu lepas supaya tidak muncul lagi di kunjungan berikutnya.
+    if (isiStokAwal) {
+      const a = isiStokAwal;
+      isiStokAwal = null;
+      if (prod(a.produkId)) {
+        jenisEl.value = a.jenis;
+        syncForm();
+        jmlEl.value = a.jumlah;
+        if (a.jenis === 'masuk' && a.hargaBeli != null) hbEl.value = a.hargaBeli;
+        catEl.value = a.catatan || '';
+        jmlEl.focus();
+      }
+    }
     $('#mform').onsubmit = (e) => {
       e.preventDefault();
       const p = prod(pidEl.value),
