@@ -341,6 +341,8 @@ export function jawabAnalisis(tanya, rentang = {}) {
     const f = siapkanForm(t);
     return f.ok ? { teks: f.teks, aksi: { tipe: 'isiForm', isi: f.isi, label: 'Buka formulir stok yang sudah terisi' } } : { teks: f.teks };
   }
+  // Pertanyaan arti/cara ("apa itu laba kotor?", "cara tutup buku") dijawab panduan, bukan angka toko.
+  if (/\b(apa itu|apa arti|apa maksud|maksud|arti|pengertian|definisi|fungsi|caranya|cara|bagaimana cara|gimana cara)\b/.test(t)) return null;
   if (TANYA_CARA.test(t) && !/(omzet|terlaris|laba|belanja|ramai|sibuk|janggal|margin)/.test(t)) return null;
 
   /* --- Saran belanja --- */
