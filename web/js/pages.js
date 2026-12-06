@@ -25,8 +25,8 @@ import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGala
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210j';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261205c';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210j';
-import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210j';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210n';
+import { deteksiMintaExcel } from './core/ai-laporan.js?v=20261210n';
 import { susunLaporan } from './core/laporan-ai.js?v=20261210j';
 import { ringkasData } from './core/ai-data.js?v=20261210j';
 
