@@ -12,10 +12,30 @@
 
 /** Kata yang menandakan pengguna ingin berkas Excel, bukan sekadar bertanya. */
 const MINTA_BERKAS =
-  /\b(excel|xls|xlsx|unduh|download|ekspor|export|kirim(kan)?|buat(kan)?|cetak|simpan)\b/i;
+  /\b(excel|xls|xlsx|unduh|download|ekspor|export|kirim(kan)?|buat(kan)?|cetak|simpan|minta|kasih|kasi|berikan|tampilkan|sediakan|mau|pengen|ingin)\b/i;
 
 /** Jenis laporan yang bisa dibuat beserta kata pemicunya. */
 const JENIS = [
+  {
+    id: 'belanja',
+    judul: 'Saran Belanja',
+    pola: /\b(saran belanja|rencana belanja|daftar belanja|belanja ulang|perlu (dibeli|restock)|harus dibeli)\b/i
+  },
+  {
+    id: 'margin',
+    judul: 'Margin Produk',
+    pola: /\b(margin|untung tipis|laba tipis)\b/i
+  },
+  {
+    id: 'janggal',
+    judul: 'Hasil Pemeriksaan Toko',
+    pola: /\b(janggal|kejanggalan|anomali|mencurigakan|pemeriksaan)\b/i
+  },
+  {
+    id: 'terlaris',
+    judul: 'Produk Terlaris',
+    pola: /\b(terlaris|paling laku|paling laris|best ?seller)\b/i
+  },
   {
     id: 'menipis',
     judul: 'Stok Menipis',

@@ -7,6 +7,7 @@
    ========================================================================== */
 
 import { db, sah } from './db.js?v=20261204a';
+import { dataTerlaris, saranBelanja, dataMargin, cariJanggal } from './ai-analisis.js?v=20261210o';
 
 /* Versi di atas HARUS sama dengan yang dipakai pages.js/app.js. Bila berbeda,
    browser memuat db.js sebagai modul kedua dengan variabel db sendiri yang
@@ -100,6 +101,97 @@ function potong(hasil, batas, urut) {
 
 /** Penyusun isi laporan per jenis. Dipanggil oleh susunLaporan. */
 function susunInti(jenis, dari, sampai) {
+
+  if (jenis === 'terlaris') {
+    const hari = new Date(),
+      p2 = (n) => String(n).padStart(2, '0'),
+      kunciHari = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+    const aw = dari || kunciHari(new Date(hari.getFullYear(), hari.getMonth(), 1)),
+      ak = sampai || kunciHari(hari);
+    const rows = dataTerlaris(aw, ak);
+    return {
+      judul: 'Produk Terlaris',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Produk', lebar: 220 },
+        { label: 'Kategori', lebar: 130 },
+        { label: 'Jumlah Terjual', tipe: 'Number', tengah: true, lebar: 100 },
+        { label: 'Nilai Penjualan', tipe: 'Number', uang: true, jumlah: true, lebar: 130 }
+      ],
+      baris: rows,
+      ket: ['Dibuat: ' + waktuId(new Date()), `Periode: ${tglPanjang(aw)} s/d ${tglPanjang(ak)}`, 'Urut dari yang paling banyak terjual. Transaksi gagal tidak dihitung'],
+      kosong: rows.length === 0
+    };
+  }
+
+  if (jenis === 'belanja') {
+    const s = saranBelanja();
+    return {
+      judul: 'Saran Belanja',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Produk', lebar: 220 },
+        { label: 'Kategori', lebar: 120 },
+        { label: 'Stok Sekarang', tipe: 'Number', tengah: true, lebar: 90 },
+        { label: 'Stok Minimum', tipe: 'Number', tengah: true, lebar: 90 },
+        { label: 'Terjual / Hari', tipe: 'Number', tengah: true, lebar: 90 },
+        { label: 'Saran Beli', tipe: 'Number', tengah: true, lebar: 80 },
+        { label: 'Harga Beli', tipe: 'Number', uang: true, lebar: 100 },
+        { label: 'Perkiraan Biaya', tipe: 'Number', uang: true, jumlah: true, lebar: 120 },
+        { label: 'Alasan', lebar: 200 }
+      ],
+      baris: s.map((x, i) => [
+        i + 1,
+        x.p.nama,
+        namaKategori(x.p.kategori_id),
+        x.stok,
+        x.min,
+        Math.round(x.laju * 10) / 10,
+        x.beli,
+        Number(x.p.harga_beli) || 0,
+        x.biaya,
+        x.alasan
+      ]),
+      ket: ['Dibuat: ' + waktuId(new Date()), 'Jumlah beli dihitung dari rata-rata penjualan 14 hari terakhir, untuk stok sekitar 2 minggu', 'Biaya memakai harga beli terakhir'],
+      kosong: s.length === 0
+    };
+  }
+
+  if (jenis === 'margin') {
+    const m = dataMargin();
+    return {
+      judul: 'Margin Produk',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Produk', lebar: 220 },
+        { label: 'Kategori', lebar: 120 },
+        { label: 'Harga Beli', tipe: 'Number', uang: true, lebar: 100 },
+        { label: 'Harga Jual', tipe: 'Number', uang: true, lebar: 100 },
+        { label: 'Untung / pcs', tipe: 'Number', uang: true, lebar: 100 },
+        { label: 'Untung (%)', tipe: 'Number', tengah: true, lebar: 90 }
+      ],
+      baris: m.map((x, i) => [i + 1, x.p.nama, namaKategori(x.p.kategori_id), x.beli, x.jual, x.untung, Math.round(x.persen * 10) / 10]),
+      ket: ['Dibuat: ' + waktuId(new Date()), 'Urut dari untung paling tipis. Untung (%) = untung dibanding harga jual'],
+      kosong: m.length === 0
+    };
+  }
+
+  if (jenis === 'janggal') {
+    const j = cariJanggal();
+    return {
+      judul: 'Hasil Pemeriksaan Toko',
+      kolom: [
+        { label: 'No', tipe: 'Number', tengah: true, lebar: 40 },
+        { label: 'Tingkat', lebar: 80 },
+        { label: 'Temuan', lebar: 220 },
+        { label: 'Rincian', lebar: 320 },
+        { label: 'Saran', lebar: 320 }
+      ],
+      baris: j.map((x, i) => [i + 1, x.tingkat, x.hal, x.rinci, x.saran]),
+      ket: ['Dibuat: ' + waktuId(new Date()), 'Penting = sebaiknya dibereskan segera. Perhatian = baik dicek'],
+      kosong: j.length === 0
+    };
+  }
 
   if (jenis === 'menipis') {
     const rows = db.produk
@@ -202,9 +294,9 @@ function susunInti(jenis, dari, sampai) {
         namaKategori(p.kategori_id),
         Number(p.stok) || 0,
         Number(p.stok_minimum) || 0,
-        Number(p.harga_jual) || 0,
+        Number(p.harga ?? p.harga_jual) || 0,
         Number(p.harga_beli) || 0,
-        (Number(p.stok) || 0) * (Number(p.harga_jual) || 0)
+        (Number(p.stok) || 0) * (Number(p.harga ?? p.harga_jual) || 0)
       ]),
       ket: ['Dibuat: ' + waktuId(new Date()), `Isi: seluruh produk (${rows.length})`],
       kosong: rows.length === 0
