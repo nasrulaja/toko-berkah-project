@@ -27,8 +27,8 @@ import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261210o';
 import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210o';
 import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261210v';
-import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261210s';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210s';
+import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261210u';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210u';
 import { ringkasData } from './core/ai-data.js?v=20261210j';
 
 let S = {};
@@ -1357,7 +1357,8 @@ export function panduan() {
         if (hasilAnalisis) {
           tunggu.remove();
           let lamp = null;
-          const L = hasilAnalisis.lampiran;
+          // Tombol Excel hanya untuk permintaan Excel yang eksplisit (ditangani lebih awal); jawaban angka biasa tanpa tombol.
+          const L = null;
           if (L) {
             const data = susunLaporan(L.jenis, { dari: L.dari, sampai: L.sampai });
             if (data && !data.kosong && data.baris.length) lamp = { data, label: L.label };
