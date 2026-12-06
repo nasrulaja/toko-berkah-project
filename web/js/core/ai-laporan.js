@@ -43,29 +43,38 @@ const JENIS = [
   }
 ];
 
+/** Nomor bulan (1-12) dari nama bulan lengkap atau singkatan (nov, des, agu, sept...). | param: nama (string) | return: number, 0 bila tidak dikenal */
+function nomorBulan(nama) {
+  const n = String(nama || '').toLowerCase().replace(/\./g, '');
+  const daftar = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+  const alias = { jan: 1, feb: 2, mar: 3, apr: 4, jun: 6, jul: 7, agu: 8, agt: 8, agust: 8, sep: 9, sept: 9, okt: 10, nov: 11, nop: 11, des: 12, dec: 12 };
+  const i = daftar.indexOf(n);
+  return i !== -1 ? i + 1 : alias[n] || 0;
+}
+
 /**
- * Ubah teks tanggal Indonesia jadi objek Date (YYYY-MM-DD).
- * Menerima: 2026-11-01, 1/11/2026, 1-11-2026, "1 November 2026".
+ * Ubah teks tanggal Indonesia jadi 'YYYY-MM-DD'.
+ * Menerima: 2026-11-01, 1/11/2026, 1-11-2026, "1 November 2026", "20 nov" (tahun ini).
  * | param: s (string) | return: string 'YYYY-MM-DD' atau ''
  */
 function keTanggal(s) {
   const t = String(s || '').trim();
   if (!t) return '';
+  const dua = (x) => String(x).padStart(2, '0');
 
   // Sudah format ISO
   let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+  if (m) return `${m[1]}-${dua(m[2])}-${dua(m[3])}`;
 
   // 1/11/2026 atau 1-11-2026 (hari dulu, gaya Indonesia)
   m = t.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if (m) return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+  if (m) return `${m[3]}-${dua(m[2])}-${dua(m[1])}`;
 
-  // "1 November 2026"
-  const bulan = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
-  m = t.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
+  // "1 November 2026", "20 nov 2026", atau "20 nov" (tanpa tahun = tahun ini)
+  m = t.toLowerCase().match(/^(\d{1,2})\s+([a-z.]+)(?:\s+(\d{4}))?$/);
   if (m) {
-    const i = bulan.indexOf(m[2]);
-    if (i !== -1) return `${m[3]}-${String(i + 1).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+    const b = nomorBulan(m[2]);
+    if (b) return `${m[3] || new Date().getFullYear()}-${dua(b)}-${dua(m[1])}`;
   }
   return '';
 }
@@ -80,7 +89,7 @@ function keTanggal(s) {
  */
 export function cariRentang(teks) {
   const t = String(teks || '');
-  const TGL = '(?:\\d{1,4}[/-]\\d{1,2}[/-]\\d{1,4}|\\d{1,2}\\s+[a-zA-Z]+(?:\\s+\\d{4})?)';
+  const TGL = '(?:\\d{1,4}[/-]\\d{1,2}[/-]\\d{1,4}|\\d{1,2}\\s+[a-zA-Z.]+(?:\\s+\\d{4})?)';
 
   // Pola "X sampai/s/d/hingga/- Y". Tahun boleh hanya ditulis di akhir
   // ("20 november sampe 5 desember 2026"): tahun itu dipakai untuk kedua sisi.
@@ -98,7 +107,7 @@ export function cariRentang(teks) {
   }
 
   // Satu tanggal saja
-  const polaSatu = new RegExp('(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}\\s+[a-zA-Z]+\\s+\\d{4})');
+  const polaSatu = new RegExp('(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}\\s+[a-zA-Z.]+\\s+\\d{4})');
   m = t.match(polaSatu);
   if (m) {
     const d = keTanggal(m[1]);
