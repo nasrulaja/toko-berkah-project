@@ -27,8 +27,8 @@ import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261210o';
 import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210o';
 import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261210o';
-import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261210r';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210r';
+import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261210s';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210s';
 import { ringkasData } from './core/ai-data.js?v=20261210j';
 
 let S = {};

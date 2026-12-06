@@ -453,10 +453,14 @@ export function jawabAnalisis(tanya, rentang = {}) {
 export function jawabKemampuan(tanya) {
   const t = bersihkan(tanya);
   if (!t || t.length > 80) return null;
-  if (
-    !/(bisa|dapat|mampu|bantu|bantuan|fitur|kemampuan|fungsi|guna|tugas|kerja|help|menu)\b.{0,25}(apa|aja|saja|kamu|lu|lo|anda|kau|ini)|(apa|apa aja|apa saja).{0,20}(bisa|dapat|fitur|kemampuan|bantu)|^(help|bantuan|fitur|menu)$|siapa (kamu|lu|lo|anda)|kamu (itu )?apa|lu (itu )?apa/.test(t)
-  )
-    return null;
+  // Hanya pertanyaan murni tentang kemampuan asisten. Kata sapaan/pengisi dibuang dulu, sisanya harus
+  // persis salah satu bentuk di bawah; "bisa bantu hitung pajak?" sengaja TIDAK lolos (di luar konteks toko).
+  const inti = t
+    .replace(/\b(kamu|lu|lo|anda|kau|kalian|itu|yang|ini|ya|dong|sih|deh|nih|aja|saja|tuh|sebenarnya|sebenernya|sekarang|halo|hai|hi|hey|bot|ai|asisten)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const BENTUK = /^(bisa|dapat|mampu) (apa|ngapain|bantu apa|membantu apa)$|^apa bisa (dibantu|bantu)$|^(bantu|membantu) apa$|^apa (bisa|fitur|kemampuan|fungsi|tugas|kerja)( (kamu|lu|asisten))?$|^(apa|fitur|kemampuan|fungsi) (fitur|kemampuan|bisa)( (apa|kamu))?$|^(fitur|kemampuan|fungsi|tugas|help|bantuan|menu|siapa|apa)$|^siapa( (kamu|lu|asisten))?$|^(fitur|kemampuan) apa$/;
+  if (!BENTUK.test(inti)) return null;
   return [
     'Aku asisten Toko Berkah. Yang bisa kubantu:',
     '1. Membaca data toko: "Ringkas toko hari ini", "Berapa omzet minggu ini?", "Produk apa yang paling laku bulan ini?", "Jam berapa toko paling ramai?"',
