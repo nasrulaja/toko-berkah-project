@@ -93,6 +93,7 @@ export function bacaPeriode(q, rentang = {}, bawaan = 'minggu') {
   }
   if (/bulan ini|sebulan/.test(t)) return { dari: kunci(new Date(d.getFullYear(), d.getMonth(), 1)), sampai: hariIni, label: 'bulan ini' };
   if (/tahun ini/.test(t)) return { dari: `${d.getFullYear()}-01-01`, sampai: hariIni, label: 'tahun ini' };
+  if (bawaan === 'tidak') return null; // tidak ada kata periode di kalimat
   if (bawaan === 'hari') return { dari: hariIni, sampai: hariIni, label: 'hari ini' };
   if (bawaan === 'bulan') return { dari: kunci(new Date(d.getFullYear(), d.getMonth(), 1)), sampai: hariIni, label: 'bulan ini' };
   return { dari: geser(hariIni, -6), sampai: hariIni, label: '7 hari terakhir' };
