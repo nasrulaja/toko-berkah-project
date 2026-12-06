@@ -444,3 +444,26 @@ export function jawabAnalisis(tanya, rentang = {}) {
 
   return null;
 }
+
+/**
+ * Pertanyaan "kamu bisa apa?" — dijawab dengan daftar kemampuan asisten.
+ * Dicek SEBELUM saringan penolakan, supaya pertanyaan tentang asisten sendiri tidak ditolak.
+ * | param: tanya (string) | return: string jawaban, atau null bila bukan pertanyaan kemampuan
+ */
+export function jawabKemampuan(tanya) {
+  const t = bersihkan(tanya);
+  if (!t || t.length > 80) return null;
+  if (
+    !/(bisa|dapat|mampu|bantu|bantuan|fitur|kemampuan|fungsi|guna|tugas|kerja|help|menu)\b.{0,25}(apa|aja|saja|kamu|lu|lo|anda|kau|ini)|(apa|apa aja|apa saja).{0,20}(bisa|dapat|fitur|kemampuan|bantu)|^(help|bantuan|fitur|menu)$|siapa (kamu|lu|lo|anda)|kamu (itu )?apa|lu (itu )?apa/.test(t)
+  )
+    return null;
+  return [
+    'Aku asisten Toko Berkah. Yang bisa kubantu:',
+    '1. Membaca data toko: "Ringkas toko hari ini", "Berapa omzet minggu ini?", "Produk apa yang paling laku bulan ini?", "Jam berapa toko paling ramai?"',
+    '2. Saran: "Barang apa yang perlu dibeli?", "Produk mana untungnya paling tipis?", "Cek apa ada yang janggal di toko"',
+    '3. Membuat Excel: "Minta riwayat transaksi dari 20 nov sampai 5 des 2026", atau tekan tombol unduh di bawah jawaban',
+    '4. Menyiapkan formulir stok: "Tambah stok Beras Premium 5 kg 10 pcs harga 62 ribu" (kamu tinggal cek lalu Simpan)',
+    '5. Cara memakai aplikasi: stok, produk, laporan, tutup buku, dan pemindai kode batang',
+    'Semua angka kuambil langsung dari data tokomu, bukan kutebak.'
+  ].join('\n');
+}

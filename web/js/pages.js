@@ -27,8 +27,8 @@ import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261210o';
 import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210o';
 import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261210o';
-import { jawabAnalisis } from './core/ai-analisis.js?v=20261210o';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210o';
+import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261210r';
+import { susunLaporan } from './core/laporan-ai.js?v=20261210r';
 import { ringkasData } from './core/ai-data.js?v=20261210j';
 
 let S = {};
@@ -1125,7 +1125,7 @@ export function panduan() {
       kosongEl = $('#p-kosong');
     if (!formTanya) return;
 
-    const SAPA = 'Halo! Saya asisten Toko Berkah. Tanya apa saja soal stok, produk, laporan, atau tutup buku.';
+    const SAPA = 'Halo! Saya asisten Toko Berkah. Aku bisa membaca data toko (omzet, barang terlaris, saran belanja), membuatkan Excel, dan menjelaskan cara memakai aplikasi. Ketik "bisa apa saja?" untuk daftar lengkapnya.';
 
     /* Percakapan disimpan di perangkat (localStorage) supaya tidak hilang saat
        pindah halaman, menggambar ulang, atau menutup tab. Hanya tombol reset
@@ -1273,6 +1273,17 @@ export function panduan() {
       balon('q', q);
       // Saring dulu di perangkat: pertanyaan di luar topik langsung ditolak
       // tanpa memanggil Groq (hemat kuota & jawaban pasti konsisten).
+      const kemampuan = jawabKemampuan(q);
+      if (kemampuan) {
+        balon('a', kemampuan);
+        riwayat.push({ role: 'user', content: q }, { role: 'assistant', content: kemampuan });
+        simpanChat(riwayat);
+        setStatus('Siap membantu');
+        sibuk = false;
+        tombol.disabled = false;
+        inputTanya.focus();
+        return;
+      }
       const tolak = saringTanya(q);
       if (tolak) {
         balon('a', tolak);
