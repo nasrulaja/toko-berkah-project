@@ -444,3 +444,30 @@ export function jawabAnalisis(tanya, rentang = {}) {
 
   return null;
 }
+
+/**
+ * Pertanyaan "kamu bisa apa?" — dijawab dengan daftar kemampuan asisten.
+ * Dicek SEBELUM saringan penolakan, supaya pertanyaan tentang asisten sendiri tidak ditolak.
+ * | param: tanya (string) | return: string jawaban, atau null bila bukan pertanyaan kemampuan
+ */
+export function jawabKemampuan(tanya) {
+  const t = bersihkan(tanya);
+  if (!t || t.length > 80) return null;
+  // Hanya pertanyaan murni tentang kemampuan asisten. Kata sapaan/pengisi dibuang dulu, sisanya harus
+  // persis salah satu bentuk di bawah; "bisa bantu hitung pajak?" sengaja TIDAK lolos (di luar konteks toko).
+  const inti = t
+    .replace(/\b(kamu|lu|lo|anda|kau|kalian|itu|yang|ini|ya|dong|sih|deh|nih|aja|saja|tuh|sebenarnya|sebenernya|sekarang|halo|hai|hi|hey|bot|ai|asisten)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const BENTUK = /^(bisa|dapat|mampu) (apa|ngapain|bantu apa|membantu apa)$|^apa bisa (dibantu|bantu)$|^(bantu|membantu) apa$|^apa (bisa|fitur|kemampuan|fungsi|tugas|kerja)( (kamu|lu|asisten))?$|^(apa|fitur|kemampuan|fungsi) (fitur|kemampuan|bisa)( (apa|kamu))?$|^(fitur|kemampuan|fungsi|tugas|help|bantuan|menu|siapa|apa)$|^siapa( (kamu|lu|asisten))?$|^(fitur|kemampuan) apa$/;
+  if (!BENTUK.test(inti)) return null;
+  return [
+    'Aku asisten Toko Berkah. Yang bisa kubantu:',
+    '1. Membaca data toko: "Ringkas toko hari ini", "Berapa omzet minggu ini?", "Produk apa yang paling laku bulan ini?", "Jam berapa toko paling ramai?"',
+    '2. Saran: "Barang apa yang perlu dibeli?", "Produk mana untungnya paling tipis?", "Cek apa ada yang janggal di toko"',
+    '3. Membuat Excel: "Minta riwayat transaksi dari 20 nov sampai 5 des 2026", atau tekan tombol unduh di bawah jawaban',
+    '4. Menyiapkan formulir stok: "Tambah stok Beras Premium 5 kg 10 pcs harga 62 ribu" (kamu tinggal cek lalu Simpan)',
+    '5. Cara memakai aplikasi: stok, produk, laporan, tutup buku, dan pemindai kode batang',
+    'Semua angka kuambil langsung dari data tokomu, bukan kutebak.'
+  ].join('\n');
+}
