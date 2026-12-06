@@ -113,6 +113,15 @@ export function cariRentang(teks) {
 
   // Pola "X sampai/s/d/hingga/- Y". Tahun boleh hanya ditulis di akhir
   // ("20 november sampe 5 desember 2026"): tahun itu dipakai untuk kedua sisi.
+  // Bulan hanya ditulis di ujung: "1-5 desember 2026", "tanggal 1 sampai 5 des", "20 s/d 25 nov 2026".
+  const polaBulanAkhir = /(?:^|[^\d])(\d{1,2})\s*(?:sampai|sampe|s\.?d\.?|hingga|s\/d|to|-|–|—)\s*(\d{1,2})\s+([a-zA-Z.]+)(?:\s+(\d{4}))?/i;
+  const mb = t.match(polaBulanAkhir);
+  if (mb && nomorBulan(mb[3])) {
+    const dari = keTanggal(`${mb[1]} ${mb[3]}${mb[4] ? ' ' + mb[4] : ''}`);
+    const sampai = keTanggal(`${mb[2]} ${mb[3]}${mb[4] ? ' ' + mb[4] : ''}`);
+    if (dari && sampai) return { dari, sampai };
+  }
+
   const polaRentang = new RegExp(
     TGL + '\\s*(?:sampai|sampe|s\\.?d\\.?|hingga|s\\/d|to|-|–|—)\\s*(' + TGL + ')',
     'i'
