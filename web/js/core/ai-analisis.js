@@ -352,7 +352,7 @@ export function jawabAnalisis(tanya, rentang = {}) {
     const total = s.reduce((a, x) => a + x.biaya, 0);
     const baris = [`Ada ${s.length} produk yang sebaiknya dibeli ulang. Yang paling mendesak:`];
     s.slice(0, 7).forEach((x, i) => baris.push(`${i + 1}. ${x.p.nama}: stok ${x.stok}, beli sekitar ${x.beli} (${x.alasan.toLowerCase()})`));
-    if (s.length > 7) baris.push(`…dan ${s.length - 7} produk lain ada di Excel.`);
+    if (s.length > 7) baris.push(`…dan ${s.length - 7} produk lain. Minta "dalam bentuk Excel" kalau mau daftar lengkapnya.`);
     baris.push(`Perkiraan biaya belanja: ${rp(total)} (memakai harga beli terakhir).`);
     baris.push('Jumlah beli dihitung dari rata-rata penjualan 14 hari terakhir, untuk stok sekitar 2 minggu.');
     return { teks: baris.join('\n'), lampiran: { jenis: 'belanja', dari: '', sampai: '', label: `Unduh Saran Belanja (${s.length} baris)`, n: s.length } };
@@ -364,7 +364,7 @@ export function jawabAnalisis(tanya, rentang = {}) {
     if (!j.length) return { teks: 'Tidak ada yang janggal. Stok, harga, dan tutup buku terlihat wajar.' };
     const baris = [`Ada ${j.length} hal yang perlu dicek:`];
     j.slice(0, 6).forEach((x, i) => baris.push(`${i + 1}. ${x.hal}. ${x.rinci}. ${x.saran}`));
-    if (j.length > 6) baris.push(`…dan ${j.length - 6} temuan lain ada di Excel.`);
+    if (j.length > 6) baris.push(`…dan ${j.length - 6} temuan lain. Minta "dalam bentuk Excel" kalau mau daftar lengkapnya.`);
     return { teks: baris.join('\n'), lampiran: { jenis: 'janggal', dari: '', sampai: '', label: `Unduh Hasil Pemeriksaan (${j.length} baris)`, n: j.length } };
   }
 
