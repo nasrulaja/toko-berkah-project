@@ -10,6 +10,8 @@
    pemanggilnya (pages.js) yang membuat berkas dari data sungguhan.
    ========================================================================== */
 
+import { bacaPeriode } from './ai-analisis.js?v=20261210w';
+
 /** Kata yang menandakan pengguna ingin berkas Excel, bukan sekadar bertanya. */
 const MINTA_BERKAS =
   /\b(excel|xls|xlsx|unduh|download|ekspor|export|kirim(kan)?|buat(kan)?|cetak|simpan|minta|kasih|kasi|berikan|tampilkan|sediakan|mau|pengen|ingin)\b/i;
@@ -108,7 +110,10 @@ function keTanggal(s) {
  * | param: teks (string) | return: {dari, sampai} — string 'YYYY-MM-DD' (boleh kosong)
  */
 export function cariRentang(teks) {
-  const t = String(teks || '');
+  // "sampai skrg / sekarang / hari ini" = sampai tanggal hari ini.
+  const sk = new Date(),
+    hariIni = `${sk.getDate()} ${['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'][sk.getMonth()]} ${sk.getFullYear()}`;
+  const t = String(teks || '').replace(/(sampai|sampe|s\.?d\.?|hingga|s\/d|-|–|—)\s*(skrg|skrng|sekarang|saat ini|hari ini|kini)\b/i, `$1 ${hariIni}`);
   const TGL = '(?:\\d{1,4}[/-]\\d{1,2}[/-]\\d{1,4}|\\d{1,2}\\s+[a-zA-Z.]+(?:\\s+\\d{4})?)';
 
   // Pola "X sampai/s/d/hingga/- Y". Tahun boleh hanya ditulis di akhir
@@ -135,11 +140,17 @@ export function cariRentang(teks) {
     if (dari || sampai) return { dari, sampai };
   }
 
-  // Satu tanggal saja
-  const polaSatu = new RegExp('(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}\\s+[a-zA-Z.]+\\s+\\d{4})');
-  m = t.match(polaSatu);
-  if (m) {
-    const d = keTanggal(m[1]);
+  // Tanpa batas akhir: "dari 1 desember", "sejak 20 nov 2026", "mulai tanggal 1 desember" = sampai hari ini.
+  const mTerbuka = t.match(new RegExp('(?:dari|sejak|mulai)\\s+(?:tanggal\\s+)?(' + TGL + ')', 'i'));
+  if (mTerbuka) {
+    const d = keTanggal(mTerbuka[1]);
+    if (d) return { dari: d, sampai: keTanggal(hariIni) };
+  }
+
+  // Satu tanggal saja (tahun boleh tidak ditulis: dipakai tahun ini)
+  const polaSatu = new RegExp('(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}\\s+[a-zA-Z.]+(?:\\s+\\d{4})?)', 'g');
+  for (const x of t.matchAll(polaSatu)) {
+    const d = keTanggal(x[1]);
     if (d) return { dari: d, sampai: d };
   }
 
@@ -157,7 +168,12 @@ export function deteksiMintaExcel(teks) {
   const jenis = JENIS.find((j) => j.pola.test(t));
   if (!jenis) return null;
 
-  const { dari, sampai } = cariRentang(t);
+  let { dari, sampai } = cariRentang(t);
+  // Kata periode ("bulan ini", "minggu lalu", "7 hari terakhir") juga dihormati, bukan diam-diam jadi semua data.
+  if (!dari && !sampai) {
+    const rel = bacaPeriode(t, {}, 'tidak');
+    if (rel) ({ dari, sampai } = rel);
+  }
 
   // "3 transaksi terbesar" / "10 produk termahal" → ambil N dan arah urutnya.
   let batas = 0;
