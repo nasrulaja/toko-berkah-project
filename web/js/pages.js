@@ -678,6 +678,16 @@ export function dashboard() {
     fmt: rp
   });
 
+  /* --- Produk terlaris --- */
+  const tp = {};
+  detailRentang.forEach((d) => {
+    const o = (tp[d.produk_id] ||= { nama: d.nama_produk, id: d.produk_id, q: 0, v: 0 });
+    o.q += d.jumlah;
+    o.v += d.subtotal;
+  });
+  const best = Object.values(tp).sort((a, b) => b.q - a.q).slice(0, 5),
+    bmax = Math.max(...best.map((x) => x.q), 1);
+
   /* --- Jam tersibuk --- */
   const hrs = db.transaksi.filter((t) => sah(t) && kunciHari.has(dk(t.waktu))).map((t) => new Date(t.waktu).getHours());
   const h0 = Math.min(8, ...hrs),
@@ -797,6 +807,14 @@ export function dashboard() {
   </div>
 
   <div class="dgrid3">
+    <div class="card"><div class="ch"><h4>Produk Terlaris ${labelRentang}</h4></div><div class="cb">${
+      best
+        .map(
+          (x, i) =>
+            `<div class="tp"><span class="rk">${i + 1}</span><div class="tp-b"><div class="tp-h"><b>${esc(prod(x.id)?.nama || x.nama)}</b><span>${x.q} terjual</span></div><div class="bar"><i style="width:${Math.round((x.q / bmax) * 100)}%"></i></div><small>${rp(x.v)}</small></div></div>`
+        )
+        .join('') || empty('Belum ada penjualan', 'Produk terlaris tampil setelah ada transaksi.')
+    }</div></div>
     <div class="card"><div class="ch"><h4>Jam Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam (jam).</p>${peakJam}</div></div>
     <div class="card"><div class="ch"><h4>Hari Tersibuk ${labelRentang}</h4></div><div class="cb"><div class="chart-wrap sm">${hrchart}</div><p class="note">Jumlah transaksi per hari dalam seminggu.${tip(`Semua transaksi pada hari yang sama dijumlahkan selama ${range} hari terakhir, jadi 2 transaksi pada hari Minggu berarti total dua transaksi di semua hari Minggu dalam rentang ini.`)}</p>${peakHari}</div></div>
   </div>
@@ -1749,7 +1767,6 @@ export function laporan() {
     urutHari = [1, 2, 3, 4, 5, 6, 0].map((i) => ({ n: namaHari[i], ...perHari[i] })),
     maxHari = Math.max(1, ...urutHari.map((h) => h.c)),
     hariTop = [...urutHari].sort((a, b) => b.c - a.c)[0];
-  const best = [...top.entries()].sort((a, b) => b[1].q - a[1].q).slice(0, 5);
   // filter periode: menyaring semua tabel & angka di bawah ini
   setTimeout(() => {
     const e = $('#flp');
@@ -1801,12 +1818,7 @@ export function laporan() {
   }</div></div>
   <div class="card" id="t-minggu"><div class="ch"><h4>Transaksi terbanyak mingguan</h4>${hariTop && hariTop.c ? `<span class="b g">Tersibuk: ${hariTop.n} (${hariTop.c} transaksi)</span>` : ''}</div><div class="cb hr">${urutHari
     .map((h) => `<div class="hr-r"><span class="hr-n">${h.n}</span><span class="hr-b"><i style="width:${Math.round((h.c / maxHari) * 100)}%"></i></span><span class="hr-v">${h.c} <small>transaksi</small></span></div>`)
-    .join('')}</div></div>
-  <div class="card" id="t-terlaris"><div class="ch"><div class="ch-baris"><h4>Produk terlaris</h4>${best.length ? btnXls('Laporan Produk Terlaris') : ''}</div></div><div class="tw">${
-    best.length
-      ? `<table data-size="5"><tr><th>No</th><th>Produk</th><th class="r">Terjual</th><th class="r">Omzet</th></tr>${best.map(([n, x], i) => `<tr><td>${i + 1}</td><td><b>${esc(n)}</b></td><td class="r">${x.q}</td><td class="r">${rp(x.v)}</td></tr>`).join('')}</table>`
-      : kosongTrx(pakaiRentang && periodeMasaDepan(dari, sampai), 'Produk terlaris muncul setelah ada transaksi.')
-  }</div></div>`;
+    .join('')}</div></div>`;
 }
 
 /** Render ulang target halaman ini. | param: - | return: string HTML */
