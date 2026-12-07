@@ -54,3 +54,14 @@ async function ping() {
 }
 
 module.exports = { get, write, ping, ApiError };
+
+/**
+ * Waktu sekarang sebagai jam dinding WIB dengan penanda +07:00 (mis. "2026-12-07T06:56:00+07:00").
+ * Kolom waktu di database bertipe timestamp TANPA zona dan dianggap WIB. Bila dikirim sebagai UTC ("...Z"),
+ * jamnya tersimpan 7 jam lebih awal dan aplikasi menampilkan "8 jam lalu" padahal baru 1 jam.
+ * return: string
+ */
+function waktuWib(d = new Date()) {
+  return new Date(d.getTime() + 7 * 3600e3).toISOString().replace(/\.\d{3}Z$/, '') + '+07:00';
+}
+module.exports.waktuWib = waktuWib;

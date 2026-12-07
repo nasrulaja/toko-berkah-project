@@ -911,7 +911,7 @@ const nevents = () => {
       const j = (jb[m.jenis] || ['n', m.jenis])[1];
       out.push({
         w: m.waktu,
-        ic: m.jenis === 'masuk' ? 'in' : m.jenis === 'keluar' ? 'up' : 'sliders',
+        ic: m.jenis === 'masuk' ? 'box' : m.jenis === 'keluar' ? 'up' : 'sliders',
         c: m.jenis === 'masuk' ? 'g' : 'o',
         to: '#stok',
         a: j + ': ' + nama(m.produk_id),
