@@ -131,7 +131,10 @@ const OPSI_XLS = () => ({
     k: { p: 'mup', d: 'muDari', s: 'muSampai', st: 'mj' },
     semua: 'muSemua',
     tanpaJumlah: true,
-    status: [['', 'Semua jenis'], ...Object.entries(jb).map(([v, x]) => [v, x[1]])],
+    // 'jual' tidak ditawarkan: barisnya memang tidak ditampilkan di tabel ini,
+    // jadi memilihnya hanya akan menghasilkan tabel kosong.
+    status: [['', 'Semua jenis'], ...Object.entries(jb).filter(([v]) => v !== 'jual').map(([v, x]) => [v, x[1]])],
+
     labelStatus: 'Jenis'
   },
   'Laporan Transaksi Terbanyak': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } },
@@ -1544,8 +1547,10 @@ export function stok() {
     pakaiRentangM = mp === 'rentang',
     dariM = S.muDari || '',
     sampaiM = S.muSampai || '',
-    fj = jb[S.mj] ? S.mj : '',
-    seluruh = [...db.mutasi].reverse(),
+    fj = jb[S.mj] && S.mj !== 'jual' ? S.mj : '',
+    // Baris 'jual' tidak ditampilkan di Riwayat Mutasi: penjualan sudah punya
+    // halaman sendiri (Riwayat Transaksi), dan di sini hanya memenuhi tabel.
+    seluruh = [...db.mutasi].reverse().filter((m) => m.jenis !== 'jual'),
     semua = dalamPeriode(seluruh, mp, dariM, sampaiM).filter((m) => !fj || m.jenis === fj),
     // tampilan di layar dibatasi 200 terbaru; unduhan Excel (S.muSemua) membawa semuanya
     rec = S.muSemua ? semua : semua.slice(0, 200),
