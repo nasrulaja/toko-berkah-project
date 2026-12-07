@@ -643,7 +643,7 @@ export function dashboard() {
     every: range > 14 ? 3 : range > 7 ? 2 : 1,
     series: [
       { name: 'Penjualan', cls: 's1', values: days.map((x) => x.sales) },
-      { name: 'Laba', cls: 's2', values: days.map((x) => x.profit) }
+      { name: 'Laba kotor', cls: 's2', values: days.map((x) => x.profit) }
     ],
     fmt: rp
   });
@@ -652,7 +652,7 @@ export function dashboard() {
   const hariBaik = [...days].sort((a, b) => b.sales - a.sales)[0],
     ringkasJual = [
       ['Rata-rata / hari', rp(Math.round(rSales / range)), `Total penjualan ${range} hari terakhir dibagi ${range}. Hari tanpa penjualan tetap dihitung (sebagai nol).`],
-      ['Margin laba', rSales ? (rProfit / rSales * 100).toFixed(1).replace('.', ',') + '%' : '-', 'Laba kotor dibagi penjualan, dikali 100. Laba kotor = (harga jual - harga beli) x jumlah terjual.'],
+      ['Margin laba kotor', rSales ? (rProfit / rSales * 100).toFixed(1).replace('.', ',') + '%' : '-', 'Laba kotor dibagi penjualan, dikali 100. Laba kotor = (harga jual - harga beli) x jumlah terjual.'],
       ['Hari terbaik', hariBaik && hariBaik.sales ? hariBaik.d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) : '-']
     ];
 
@@ -794,7 +794,7 @@ export function dashboard() {
   <div class="kpis">${kpis1}</div><div class="kpis">${kpis2}</div>
 
   <div class="dgrid">
-    <div class="card"><div class="ch"><h4>Penjualan &amp; Laba</h4><div class="chips" role="group" aria-label="Rentang waktu">${[7, 14, 30].map((r) => `<button type="button" data-r="${r}" class="${r === range ? 'on' : ''}">${r}H</button>`).join('')}</div><a href="#laporan" class="btn sm">Selengkapnya</a></div>
+    <div class="card"><div class="ch"><h4>Penjualan &amp; Laba Kotor</h4><div class="chips" role="group" aria-label="Rentang waktu">${[7, 14, 30].map((r) => `<button type="button" data-r="${r}" class="${r === range ? 'on' : ''}">${r}H</button>`).join('')}</div><a href="#laporan" class="btn sm">Selengkapnya</a></div>
       <div class="cb"><div class="lgd"><span><i class="dot s1"></i>Penjualan <b>${rp(rSales)}</b></span><span><i class="dot s2"></i>Laba kotor <b>${rp(rProfit)}</b></span></div><div class="chart-wrap">${chart}</div><div class="mini">${ringkasJual.map(([l, v, h]) => `<div><span>${l}${h ? tip(h) : ''}</span><b>${v}</b></div>`).join('')}</div></div></div>
     <div class="card"><div class="ch"><h4>Penjualan per Kategori ${labelRentang}</h4><a href="#laporan?ke=t-ringkasan${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb">${
       totKat
@@ -1045,7 +1045,7 @@ export function notifikasi() {
  *  | param: - | return: string HTML */
 export function panduan() {
   const langkah = [
-    ['grid', 'Lihat Beranda', 'Ringkasan toko hari ini: penjualan, laba, stok yang hampir habis, dan barang terlaris. Buka tiap hari untuk melihat kondisi toko.', '#dashboard'],
+    ['grid', 'Lihat Beranda', 'Ringkasan toko hari ini: penjualan, laba kotor, stok yang hampir habis, dan barang terlaris. Buka tiap hari untuk melihat kondisi toko.', '#dashboard'],
     ['box', 'Isi data Produk', 'Daftarkan barang di Produk & Kategori: nama, harga jual, harga beli, stok, dan isi per kemasan bila dijual per dus.', '#produk'],
     ['scan', 'Pindai Kode Batang', 'Sambungkan alat pemindai USB / Bluetooth lalu pindai kode batang dari halaman mana pun. Kode otomatis mengisi kolom kode batang atau kolom Cari yang sedang tampil, atau menampilkan nama produk dan stoknya. Tombol Pindai di samping kolom juga tersedia. Uji alatnya di Pengaturan.', '#pengaturan'],
     ['layers', 'Catat Stok', 'Di Manajemen Stok catat barang masuk, barang keluar, atau penyesuaian bila jumlah di rak berbeda dari catatan.', '#stok'],
@@ -1059,7 +1059,7 @@ export function panduan() {
   const istilah = [
     ['Omzet', 'Total uang dari penjualan, sebelum dikurangi apa pun.'],
     ['Laba kotor', 'Omzet dikurangi harga beli barang yang terjual. Belum dikurangi biaya operasional toko (listrik, sewa).'],
-    ['Margin laba', 'Laba dibanding omzet, dalam persen. Makin besar makin untung per rupiah penjualan.'],
+    ['Margin laba kotor', 'Laba kotor dibanding omzet, dalam persen. Makin besar makin untung per rupiah penjualan.'],
     ['Nilai stok (modal)', 'Harga beli dikali stok semua barang yang masih ada. Uang modal yang sedang tertanam di barang.'],
     ['Potensi jual', 'Perkiraan uang bila semua stok yang ada terjual dengan harga jual sekarang.'],
     ['Stok minimum', 'Batas aman stok. Bila stok sama atau di bawahnya, barang masuk daftar Stok Menipis.'],
@@ -1094,7 +1094,7 @@ export function panduan() {
     ['Bagaimana membaca satu notifikasi saja?', 'Klik notifikasinya. Statusnya langsung jadi dibaca dan angka di lonceng berkurang satu, tanpa perlu menekan Tandai semua dibaca.'],
     ['Bagaimana mematikan notifikasi?', 'Buka halaman Pengaturan dan matikan tombol Notifikasi aktif di kartu Notifikasi. Lencana angka di lonceng dan daftar aktivitas tidak ditampilkan. Bisa dinyalakan lagi kapan saja.'],
     ['Bagaimana melihat hanya barang masuk atau barang keluar di riwayat stok?', 'Di Manajemen Stok pakai penyaring jenis mutasi di atas tabel riwayat, lalu pilih jenis yang dicari, misalnya Barang masuk.'],
-    ['Kenapa kotak Selisih dan Laba angkanya sama?', 'Laba dihitung dari pendapatan dikurangi pengeluaran (modal), sama dengan rumus Selisih. Kotak Selisih menambahkan keterangan Untung, Rugi, atau Impas.'],
+    ['Kenapa kotak Selisih dan Laba kotor angkanya sama?', 'Laba kotor dihitung dari pendapatan dikurangi pengeluaran (modal), sama dengan rumus Selisih. Kotak Selisih menambahkan keterangan Untung, Rugi, atau Impas.'],
     ['Notifikasi saya terlalu banyak.', 'Di halaman Notifikasi pilih penyaring (Belum dibaca, Penjualan, Stok, atau Tutup buku) atau ketik kata kunci di kotak Cari. Bila masih terlalu banyak, tekan Tandai semua dibaca atau Hapus semua. Data transaksi dan stok tidak ikut terhapus.'],
     ['Apakah data saya aman bila peramban ditutup?', 'Data tersimpan di basis data Supabase, jadi tetap ada walau peramban ditutup dan bisa dibuka dari perangkat lain. Aplikasi tidak menyimpan data toko di peramban, jadi butuh koneksi internet untuk dibuka.'],
     ['Dari mana aplikasi mengambil data?', 'Data diambil langsung dari basis data Supabase. Status koneksi bisa dilihat di halaman Pengaturan pada kartu Data & Cadangan: Terhubung berarti data terkirim ke server, sedangkan Ada masalah berarti penyimpanan terakhir gagal dan pesannya tampil di kartu itu.'],

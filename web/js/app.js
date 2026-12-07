@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261211a';
+} from './pages.js?v=20261211b';
 
 const PG = {
   dashboard: { t: 'Beranda', s: '', html: dashboard },
@@ -344,7 +344,7 @@ function onClick(e) {
       modal(
         t.kode,
         `<div class="dt"><div class="dt-meta"><span>${dt(t.waktu)}</span>${stBadge(t)}</div>${
-          sah(t) ? '' : '<p class="note" style="margin:0 0 10px">Transaksi ini gagal/batal, jadi tidak dihitung dalam omzet, laba, maupun jumlah penjualan.</p>'
+          sah(t) ? '' : '<p class="note" style="margin:0 0 10px">Transaksi ini gagal/batal, jadi tidak dihitung dalam omzet, laba kotor, maupun jumlah penjualan.</p>'
         }<div class="tw"><table class="dt-tb" style="min-width:0"><tr><th>Barang</th><th class="r">Harga</th><th class="r">Jml</th><th class="r">Total</th></tr>${db.detail
           .filter((d) => d.transaksi_id === id)
           .map(
@@ -362,7 +362,7 @@ function onClick(e) {
       const jadi = a === 'stgagal' ? 'gagal' : 'berhasil';
       ask(
         jadi === 'gagal'
-          ? `Tandai transaksi ${t.kode} sebagai gagal? Transaksi tetap ada di riwayat, tetapi tidak dihitung sebagai penjualan (omzet dan laba ikut berkurang).`
+          ? `Tandai transaksi ${t.kode} sebagai gagal? Transaksi tetap ada di riwayat, tetapi tidak dihitung sebagai penjualan (omzet dan laba kotor ikut berkurang).`
           : `Pulihkan transaksi ${t.kode} menjadi berhasil? Nilainya kembali dihitung sebagai penjualan.`,
         async () => {
           const r = await setStatusTransaksi(id, jadi);
@@ -464,7 +464,7 @@ function tour() {
   if (seen) return;
   modal(
     'Selamat datang di Toko Berkah',
-    `<p>Aplikasi ini membantu memantau <b>penjualan, laba, dan stok</b> toko. Empat hal yang perlu diketahui:</p><ul class="tips"><li><b>Beranda</b> menampilkan kondisi toko hari ini.</li><li><b>Produk</b> dan <b>Manajemen Stok</b> untuk data barang dan jumlahnya.</li><li><b>Laporan</b> menunjukkan laba, produk terlaris, serta jam dan hari ramai.</li><li>Tanda <b>?</b> di samping angka menjelaskan artinya.</li></ul>`,
+    `<p>Aplikasi ini membantu memantau <b>penjualan, laba kotor, dan stok</b> toko. Empat hal yang perlu diketahui:</p><ul class="tips"><li><b>Beranda</b> menampilkan kondisi toko hari ini.</li><li><b>Produk</b> dan <b>Manajemen Stok</b> untuk data barang dan jumlahnya.</li><li><b>Laporan</b> menunjukkan laba, produk terlaris, serta jam dan hari ramai.</li><li>Tanda <b>?</b> di samping angka menjelaskan artinya.</li></ul>`,
     'Buka Panduan',
     () => {
       location.hash = '#panduan';
