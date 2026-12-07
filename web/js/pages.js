@@ -134,13 +134,44 @@ const OPSI_XLS = () => ({
     labelStatus: 'Jenis'
   },
   'Laporan Transaksi Terbanyak': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } },
-  'Laporan Produk Terlaris': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } }
+  // Kartu Produk Terlaris di Beranda selalu menampilkan 7 hari terakhir, jadi
+  // Excel-nya langsung mengunduh 7 hari terakhir tanpa jendela pilih periode.
+  'Laporan Produk Terlaris': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' }, tetap: '7hari' }
 });
+
+/** Unduh Excel dengan periode yang sudah dikunci (tanpa jendela pilihan). | param: btn, nama, cfg | return: void */
+function unduhTetap(btn, nama, cfg) {
+  const { k, tetap } = cfg,
+    simpanS = {};
+  Object.values(k).forEach((x) => (simpanS[x] = S[x]));
+  if (cfg.semua) simpanS[cfg.semua] = S[cfg.semua];
+  let data = null;
+  try {
+    S[k.p] = tetap;
+    S[k.d] = '';
+    S[k.s] = '';
+    if (k.st) S[k.st] = '';
+    if (cfg.semua) S[cfg.semua] = true;
+    const doc = new DOMParser().parseFromString(cfg.fn(), 'text/html');
+    const tombol = [...doc.querySelectorAll('[data-xls]')].find((x) => x.dataset.xls === nama) || [...doc.querySelectorAll('.card')].find((c) => /produk terlaris/i.test(c.querySelector('h4')?.textContent || ''));
+    data = tabelKeData(tombol ? tombol.closest('.card') : null);
+  } finally {
+    Object.entries(simpanS).forEach(([x, v]) => (S[x] = v));
+    setTimeout(() => shellRef && shellRef(), 60);
+  }
+  if (data && cfg.tanpaJumlah) data.kolom.forEach((c) => (c.jumlah = false));
+  if (!data) return toast('Tidak ada data pada pilihan ini');
+  const label = (opsiPeriode().find(([x]) => x === tetap) || [, tetap])[1];
+  const ok = unduhXls(nama, data.kolom, data.baris, ketCetak('Periode: ' + label));
+  toast(ok ? `${data.baris.length} baris diunduh sebagai Excel` : 'Gagal membuat berkas Excel');
+}
 
 function dialogXls(btn) {
   const nama = btn.dataset.xls,
     cfg = OPSI_XLS()[nama];
   if (!cfg) return eksporKartu(btn);
+  // Periode dikunci (mis. 7 hari terakhir): tidak perlu jendela pilihan.
+  if (cfg.tetap) return unduhTetap(btn, nama, cfg);
   const { k } = cfg,
     opsi = opsiPeriode(),
     tetap = opsi.filter(([x]) => !String(x).startsWith('bl:')),
@@ -677,9 +708,11 @@ export function dashboard() {
     fmt: rp
   });
 
-  /* --- Produk terlaris --- */
-  const tp = {};
-  detailRentang.forEach((d) => {
+  /* --- Produk terlaris: selalu 7 hari terakhir, tidak ikut chip 7/14/30 --- */
+  const kunci7 = new Set(lastDays(m, 7).map((x) => x.k)),
+    id7 = new Set(db.transaksi.filter((t) => sah(t) && kunci7.has(dk(t.waktu))).map((t) => t.id)),
+    tp = {};
+  db.detail.filter((d) => id7.has(d.transaksi_id)).forEach((d) => {
     const o = (tp[d.produk_id] ||= { nama: d.nama_produk, id: d.produk_id, q: 0, v: 0 });
     o.q += d.jumlah;
     o.v += d.subtotal;
@@ -806,7 +839,7 @@ export function dashboard() {
   </div>
 
   <div class="dgrid3">
-    <div class="card"><div class="ch"><div class="ch-baris"><h4>Produk Terlaris ${labelRentang}</h4>${best.length ? btnXls('Laporan Produk Terlaris') : ''}</div></div><div class="cb">${
+    <div class="card"><div class="ch"><div class="ch-baris"><h4>Produk Terlaris <small class="note">7 hari terakhir</small></h4>${best.length ? btnXls('Laporan Produk Terlaris') : ''}</div></div><div class="cb">${
       best
         .map(
           (x, i) =>
