@@ -1,6 +1,6 @@
 /* Tutup buku harian (tabel tutup_buku) — dipisah dari rute transaksi. */
 const express = require('express');
-const { get, write } = require('../supabase');
+const { get, write, waktuWib } = require('../supabase');
 
 const router = express.Router();
 
@@ -26,7 +26,7 @@ router.post('/', async (req, res, next) => {
       status: selisih === 0 ? 'sesuai' : selisih < 0 ? 'kurang' : 'lebih',
       catatan: b.catatan || null,
       user_id: b.user_id || 1,
-      ditutup_pada: new Date().toISOString()
+      ditutup_pada: waktuWib()
     }], true);
     res.status(201).json(row);
   } catch (e) { next(e); }

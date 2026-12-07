@@ -118,6 +118,18 @@ async function insert(tabel, rows) {
    BAGIAN 2 — MUAT: Supabase -> objek DB aplikasi
    ========================================================================== */
 
+/** Waktu untuk DITULIS ke database: jam dinding WIB lengkap dengan penanda +07:00 (mis. "2026-12-07T06:56:00+07:00").
+ *  Kolom waktu di database menyimpan jam tanpa zona (dianggap WIB, lihat iso() di bawah). Bila dikirim sebagai UTC
+ *  ("...Z"), database membuang penandanya dan menyimpan jam UTC apa adanya, sehingga saat dibaca kembali tampil
+ *  7 jam lebih awal ("8 jam lalu" padahal baru 1 jam). Dengan +07:00 hasilnya benar, baik kolomnya bertipe
+ *  tanpa zona (jam WIB disimpan) maupun dengan zona (waktu mutlak yang sama).
+ *  param: s (string/Date waktu, boleh kosong = sekarang) | return: string */
+const waktuDb = (s) => {
+  const d = s ? new Date(s) : new Date();
+  const t = isNaN(d) ? new Date() : d;
+  return new Date(t.getTime() + 7 * 3600e3).toISOString().replace(/\.\d{3}Z$/, '') + '+07:00';
+};
+
 /** Mengubah waktu dari Supabase menjadi ISO UTC yang benar.
  *  Supabase menyimpan waktu tanpa zona (mis. "2026-11-09T08:58:01"), padahal
  *  itu waktu lokal toko (WIB). Tanpa penanda zona, browser lain bisa
@@ -356,7 +368,7 @@ export async function simpanDB(data) {
         const [b] = await tulis('POST', 'produk', [badan], true);
         petaProd.set(p.id, b.id);
       } else if (Object.keys(badan).some((k) => (ada[k] ?? null) !== badan[k])) {
-        await tulis('PATCH', `produk?id=eq.${p.id}`, { ...badan, updated_at: new Date().toISOString() });
+        await tulis('PATCH', `produk?id=eq.${p.id}`, { ...badan, updated_at: waktuDb() });
       }
     }
     for (const m of data.mutasi || []) if (petaProd.has(m.produk_id)) m.produk_id = petaProd.get(m.produk_id);
@@ -378,7 +390,7 @@ export async function simpanDB(data) {
         harga_kulak: m.harga_beli ?? null,
         transaksi_id: m.transaksi_id ?? null,
         catatan: m.catatan || null,
-        waktu: m.waktu,
+        waktu: waktuDb(m.waktu),
         user_id: m.user_id || null
       }));
     await insert('stok_mutasi', mutBaru);
@@ -404,7 +416,7 @@ export async function simpanTutup(x) {
         status: (x.selisih ?? 0) === 0 ? 'sesuai' : x.selisih < 0 ? 'kurang' : 'lebih',
         catatan: x.catatan || null,
         user_id: x.user_id || 1,
-        ditutup_pada: x.waktu || new Date().toISOString()
+        ditutup_pada: waktuDb(x.waktu)
       })
     });
     if (!res.ok) {

@@ -2,7 +2,7 @@
    Satu barang masuk = 1 PATCH stok di produk + 1 baris stok_mutasi,
    sehingga angka stok selalu satu sumber kebenaran (database). */
 const express = require('express');
-const { get, write } = require('../supabase');
+const { get, write, waktuWib } = require('../supabase');
 
 const router = express.Router();
 
@@ -30,7 +30,7 @@ async function mutasi({ produkId, jenis, jumlah, hargaKulak, catatan, userId, tr
   const [row] = await write(
     'PATCH',
     `produk?id=eq.${p.id}`,
-    { stok: sesudah, updated_at: new Date().toISOString() },
+    { stok: sesudah, updated_at: waktuWib() },
     true
   );
 
@@ -46,7 +46,7 @@ async function mutasi({ produkId, jenis, jumlah, hargaKulak, catatan, userId, tr
       harga_kulak: hargaKulak ?? null,
       transaksi_id: transaksiId ?? null,
       catatan: catatan || null,
-      waktu: new Date().toISOString(),
+      waktu: waktuWib(),
       user_id: userId || 1
     }],
     true
@@ -114,7 +114,7 @@ router.post('/adjust', async (req, res, next) => {
     const [row] = await write(
       'PATCH',
       `produk?id=eq.${p.id}`,
-      { stok: baru, updated_at: new Date().toISOString() },
+      { stok: baru, updated_at: waktuWib() },
       true
     );
     const [m] = await write(
@@ -127,7 +127,7 @@ router.post('/adjust', async (req, res, next) => {
         stok_sebelum: sebelum,
         stok_sesudah: baru,
         catatan: catatan || 'Penyesuaian stok',
-        waktu: new Date().toISOString(),
+        waktu: waktuWib(),
         user_id: user_id || 1
       }],
       true

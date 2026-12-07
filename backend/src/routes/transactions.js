@@ -3,7 +3,7 @@
    pengurangan stok produk + catatan stok_mutasi jenis 'keluar',
    mengikuti perilaku aplikasi Desktop (`desktop/`). */
 const express = require('express');
-const { get, write } = require('../supabase');
+const { get, write, waktuWib } = require('../supabase');
 const { mutasi } = require('./stock');
 
 const router = express.Router();
@@ -91,7 +91,7 @@ router.post('/', async (req, res, next) => {
 
     const [trx] = await write('POST', 'transaksi', [{
       kode_transaksi: kode_transaksi || `TRX-${Date.now()}`,
-      waktu: new Date().toISOString(),
+      waktu: waktuWib(),
       total,
       uang_diterima: diterima,
       kembalian: Math.max(0, diterima - total),
