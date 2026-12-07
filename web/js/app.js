@@ -20,7 +20,7 @@
 
 import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261204a';
 import { $, esc, rp, dt, ico, toast, modal, ask, tip } from './ui.js?v=20261210j';
-import { dengarScanner } from './core/scan.js?v=20261204a';
+import { dengarScanner } from './core/scan.js?v=20261210z';
 import {
   terapkanFilter,
   dashboard,
@@ -41,7 +41,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261210y';
+} from './pages.js?v=20261210z';
 
 const PG = {
   dashboard: { t: 'Beranda', s: '', html: dashboard },

@@ -1054,7 +1054,7 @@ export function panduan() {
     ['chart', 'Baca Laporan', 'Pilih periode di bagian atas (hari ini, 7 hari, 30 hari, bulan ini, bulan kemarin, tahun ini, atau semua data). Untuk bulan tertentu, buka daftar "Pilih bulan" lalu pilih bulannya, misalnya Okt 2026. Angka dan tabel di bawahnya ikut berubah: omzet dan laba kotor, hari dan tanggal tersibuk, produk terlaris, dan belanja terbesar.', '#laporan'],
     ['book', 'Tutup Buku', 'Halaman ini hanya menampilkan hasil tutup buku: jumlah periode yang sudah ditutup, periode yang ada selisih, total uang kurang, dan riwayat per periode (penjualan sistem, uang di laci, selisih). Proses tutup buku dilakukan di aplikasi komputer. Kotak Selisih menunjukkan pemasukan dikurangi pengeluaran.', '#tutup-buku'],
     ['bell', 'Cek Notifikasi', 'Semua aktivitas toko (penjualan, stok, tutup buku) ada di lonceng di kanan atas. Gunakan penyaring (Semua, Belum dibaca, Penjualan, Stok, Tutup buku) atau kotak Cari untuk memilih notifikasi. Klik satu notifikasi untuk membukanya; statusnya langsung jadi dibaca dan angka di lonceng berkurang. Sakelar aktif/nonaktif ada di Pengaturan.', '#notifikasi'],
-    ['gear', 'Atur & Cadangkan', 'Di Pengaturan ada uji alat pemindai, bunyi pindai, tombol Muat ulang data, dan unduh cadangan Excel untuk Produk, Transaksi, dan Mutasi stok.', '#pengaturan']
+    ['gear', 'Atur & Cadangkan', 'Di Pengaturan ada uji alat pemindai, tombol Muat ulang data, dan unduh cadangan Excel untuk Produk, Transaksi, dan Mutasi stok.', '#pengaturan']
   ];
   const istilah = [
     ['Omzet', 'Total uang dari penjualan, sebelum dikurangi apa pun.'],
@@ -1902,13 +1902,6 @@ export function transaksi() {
 /** Render ulang target halaman ini. | param: - | return: string HTML */
 export function pengaturan() {
   const versi = new URL(import.meta.url).searchParams.get('v') || '-';
-  const bunyiAktif = (() => {
-    try {
-      return localStorage.getItem('berkah_bunyi') !== '0';
-    } catch (e) {
-      return true;
-    }
-  })();
   const kat = (id) => db.kategori.find((k) => k.id == id)?.nama || '-';
   // Berkas cadangan: tiap tombol mengunduh satu tabel dari data yang sedang dimuat.
   const cadangan = {
@@ -1927,14 +1920,6 @@ export function pengaturan() {
   };
   setTimeout(() => {
     bindSwitch('nsw2');
-    const bs = $('#bunyi');
-    if (bs)
-      bs.onchange = () => {
-        try {
-          localStorage.setItem('berkah_bunyi', bs.checked ? '1' : '0');
-        } catch (e) {}
-        toast(bs.checked ? 'Bunyi pindai dinyalakan' : 'Bunyi pindai dimatikan');
-      };
     // Uji alat pemindai: ukur kecepatan ketikan. Scanner asli mengetik < 45 ms per karakter lalu Enter.
     const uji = $('#ujiscan');
     if (uji) {
@@ -2002,7 +1987,6 @@ export function pengaturan() {
     <p class="pg-p">Alat pemindai USB / Bluetooth bekerja seperti papan ketik dan bisa dipakai dari halaman mana pun. Coba alatnya di sini untuk memastikan terbaca dengan benar.</p>
     <div class="fg"><label for="ujiscan">Uji alat pemindai</label><div class="pindai-f"><input id="ujiscan" autocomplete="off" placeholder="Pindai kode batang di sini…">${ikPindai()}</div></div>
     <p class="note" id="ujihasil" style="margin:0 0 12px">Belum ada hasil pindai.</p>
-    <label class="sw-l" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="bunyi" style="width:auto"${bunyiAktif ? ' checked' : ''}> Bunyi "tit" saat kode batang berhasil terbaca</label>
   </div></div>
   <div class="card pg-kartu pg-lebar"><div class="ch"><h4>Data &amp; Cadangan${tip('Semua data toko (produk, transaksi, stok) disimpan di server, bukan di perangkat ini. Di sini kamu bisa memuat ulang data terbaru dan mengunduh salinan cadangan sebagai Excel.')}</h4><span class="b ${dbGalat ? 'o' : 'g'}">${dbGalat ? 'Ada masalah' : 'Terhubung'}${tip(dbGalat ? 'Aplikasi sedang gagal mengambil atau menyimpan data. Periksa koneksi internet lalu tekan Muat ulang data.' : 'Aplikasi tersambung ke server dan data yang tampil adalah data terbaru.')}</span></div><div class="cb">
     <p class="pg-p">Data tersimpan di basis data Supabase. Setiap perubahan langsung tersimpan ke server, jadi isinya sama di semua perangkat (web, komputer, dan HP).${dbGalat ? ` <b>${esc(dbGalat)}</b>` : ''}</p>
