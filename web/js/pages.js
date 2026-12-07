@@ -675,16 +675,6 @@ export function dashboard() {
     fmt: rp
   });
 
-  /* --- Produk terlaris --- */
-  const tp = {};
-  detailRentang.forEach((d) => {
-    const o = (tp[d.produk_id] ||= { nama: d.nama_produk, id: d.produk_id, q: 0, v: 0 });
-    o.q += d.jumlah;
-    o.v += d.subtotal;
-  });
-  const best = Object.values(tp).sort((a, b) => b.q - a.q).slice(0, 5),
-    bmax = Math.max(...best.map((x) => x.q), 1);
-
   /* --- Jam tersibuk --- */
   const hrs = db.transaksi.filter((t) => sah(t) && kunciHari.has(dk(t.waktu))).map((t) => new Date(t.waktu).getHours());
   const h0 = Math.min(8, ...hrs),
@@ -804,14 +794,6 @@ export function dashboard() {
   </div>
 
   <div class="dgrid3">
-    <div class="card"><div class="ch"><h4>Produk Terlaris ${labelRentang}</h4><a href="#laporan?ke=t-terlaris${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb">${
-      best
-        .map(
-          (x, i) =>
-            `<div class="tp"><span class="rk">${i + 1}</span><div class="tp-b"><div class="tp-h"><b>${esc(prod(x.id)?.nama || x.nama)}</b><span>${x.q} terjual</span></div><div class="bar"><i style="width:${Math.round((x.q / bmax) * 100)}%"></i></div><small>${rp(x.v)}</small></div></div>`
-        )
-        .join('') || empty('Belum ada penjualan', 'Produk terlaris tampil setelah ada transaksi.')
-    }</div></div>
     <div class="card"><div class="ch"><h4>Jam Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam (jam).</p>${peakJam}</div></div>
     <div class="card"><div class="ch"><h4>Hari Tersibuk ${labelRentang}</h4></div><div class="cb"><div class="chart-wrap sm">${hrchart}</div><p class="note">Jumlah transaksi per hari dalam seminggu.${tip(`Semua transaksi pada hari yang sama dijumlahkan selama ${range} hari terakhir, jadi 2 transaksi pada hari Minggu berarti total dua transaksi di semua hari Minggu dalam rentang ini.`)}</p>${peakHari}</div></div>
   </div>
