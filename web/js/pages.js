@@ -136,24 +136,30 @@ const OPSI_XLS = () => ({
   'Laporan Transaksi Terbanyak': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } },
   // Kartu Produk Terlaris di Beranda selalu menampilkan 7 hari terakhir, jadi
   // Excel-nya langsung mengunduh 7 hari terakhir tanpa jendela pilih periode.
-  'Laporan Produk Terlaris': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' }, tetap: '7hari' }
+  // fn harus dashboard(): kartu sumbernya ada di Beranda, bukan di Laporan
+  // (tabel produk terlaris di Laporan sudah dihapus).
+  'Laporan Produk Terlaris': { fn: dashboard, k: {}, tetap: '7hari' }
 });
 
 /** Unduh Excel dengan periode yang sudah dikunci (tanpa jendela pilihan). | param: btn, nama, cfg | return: void */
 function unduhTetap(btn, nama, cfg) {
-  const { k, tetap } = cfg,
+  const { k, tetap, fn } = cfg,
     simpanS = {};
   Object.values(k).forEach((x) => (simpanS[x] = S[x]));
   if (cfg.semua) simpanS[cfg.semua] = S[cfg.semua];
   let data = null;
   try {
-    S[k.p] = tetap;
-    S[k.d] = '';
-    S[k.s] = '';
+    if (k.p) S[k.p] = tetap;
+    if (k.d) S[k.d] = '';
+    if (k.s) S[k.s] = '';
     if (k.st) S[k.st] = '';
     if (cfg.semua) S[cfg.semua] = true;
-    const doc = new DOMParser().parseFromString(cfg.fn(), 'text/html');
-    const tombol = [...doc.querySelectorAll('[data-xls]')].find((x) => x.dataset.xls === nama) || [...doc.querySelectorAll('.card')].find((c) => /produk terlaris/i.test(c.querySelector('h4')?.textContent || ''));
+    // Halaman sumber harus yang benar-benar memuat kartunya. Kartu Produk
+    // Terlaris ada di Beranda, bukan di Laporan (tabelnya sudah dihapus).
+    const doc = new DOMParser().parseFromString(fn(), 'text/html');
+    const tombol =
+      [...doc.querySelectorAll('[data-xls]')].find((x) => x.dataset.xls === nama) ||
+      [...doc.querySelectorAll('.card')].find((c) => /produk terlaris/i.test(c.querySelector('h4')?.textContent || ''));
     data = tabelKeData(tombol ? tombol.closest('.card') : null);
   } finally {
     Object.entries(simpanS).forEach(([x, v]) => (S[x] = v));
