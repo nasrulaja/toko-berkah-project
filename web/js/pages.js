@@ -131,10 +131,6 @@ const OPSI_XLS = () => ({
     k: { p: 'mup', d: 'muDari', s: 'muSampai', st: 'mj' },
     semua: 'muSemua',
     tanpaJumlah: true,
-    // 'jual' tidak ditawarkan: barisnya memang tidak ditampilkan di tabel ini,
-    // jadi memilihnya hanya akan menghasilkan tabel kosong.
-    status: [['', 'Semua jenis'], ...Object.entries(jb).filter(([v]) => v !== 'jual').map(([v, x]) => [v, x[1]])],
-
     labelStatus: 'Jenis'
   },
   'Laporan Transaksi Terbanyak': { fn: laporan, k: { p: 'lp', d: 'lpDari', s: 'lpSampai' } },
@@ -175,7 +171,10 @@ function dialogXls(btn) {
         if (k.st) S[k.st] = f.st || '';
         if (cfg.semua) S[cfg.semua] = true;
         const doc = new DOMParser().parseFromString(cfg.fn(), 'text/html');
-        const tombol = [...doc.querySelectorAll('[data-xls]')].find((x) => x.dataset.xls === nama);
+        // Tombol dicari di halaman laporannya. Untuk 'Laporan Produk Terlaris',
+        // tombolnya kini hanya ada di Beranda, jadi cadangannya cari kartu
+        // berdasarkan judul — supaya unduhan tetap jalan.
+        const tombol = [...doc.querySelectorAll('[data-xls]')].find((x) => x.dataset.xls === nama) || [...doc.querySelectorAll('.card')].find((c) => /produk terlaris/i.test(c.querySelector('h4')?.textContent || ''));
         data = tabelKeData(tombol ? tombol.closest('.card') : null);
       } finally {
         Object.entries(simpanS).forEach(([x, v]) => (S[x] = v));
@@ -807,16 +806,24 @@ export function dashboard() {
   </div>
 
   <div class="dgrid3">
-    <div class="card"><div class="ch"><h4>Produk Terlaris ${labelRentang}</h4></div><div class="cb">${
+    <div class="card"><div class="ch"><div class="ch-baris"><h4>Produk Terlaris ${labelRentang}</h4>${best.length ? btnXls('Laporan Produk Terlaris') : ''}</div></div><div class="cb">${
       best
         .map(
           (x, i) =>
             `<div class="tp"><span class="rk">${i + 1}</span><div class="tp-b"><div class="tp-h"><b>${esc(prod(x.id)?.nama || x.nama)}</b><span>${x.q} terjual</span></div><div class="bar"><i style="width:${Math.round((x.q / bmax) * 100)}%"></i></div><small>${rp(x.v)}</small></div></div>`
         )
         .join('') || empty('Belum ada penjualan', 'Produk terlaris tampil setelah ada transaksi.')
+    }${
+      /* Tabel sumber untuk tombol Excel: kartunya berupa daftar <div>, sedangkan
+         pengunduh membaca <table>. Disembunyikan agar tampilan tetap sama. */
+      best.length
+        ? `<table hidden data-xls-src="1" style="display:none"><tr><th>No</th><th>Produk</th><th class="r">Terjual</th><th class="r">Omzet</th></tr>${best
+            .map((x, i) => `<tr><td>${i + 1}</td><td>${esc(prod(x.id)?.nama || x.nama)}</td><td class="r">${x.q}</td><td class="r">${x.v}</td></tr>`)
+            .join('')}</table>`
+        : ''
     }</div></div>
     <div class="card"><div class="ch"><h4>Jam Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-jam${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hchart}</div><p class="note">Jumlah transaksi per jam (jam).</p>${peakJam}</div></div>
-    <div class="card"><div class="ch"><h4>Hari Tersibuk ${labelRentang}</h4></div><div class="cb"><div class="chart-wrap sm">${hrchart}</div><p class="note">Jumlah transaksi per hari dalam seminggu.${tip(`Semua transaksi pada hari yang sama dijumlahkan selama ${range} hari terakhir, jadi 2 transaksi pada hari Minggu berarti total dua transaksi di semua hari Minggu dalam rentang ini.`)}</p>${peakHari}</div></div>
+    <div class="card"><div class="ch"><h4>Hari Tersibuk ${labelRentang}</h4><a href="#laporan?ke=t-minggu${range === 7 ? '&lp=7hari' : range === 30 ? '&lp=30hari' : ''}" class="btn sm">Selengkapnya</a></div><div class="cb"><div class="chart-wrap sm">${hrchart}</div><p class="note">Jumlah transaksi per hari dalam seminggu.${tip(`Semua transaksi pada hari yang sama dijumlahkan selama ${range} hari terakhir, jadi 2 transaksi pada hari Minggu berarti total dua transaksi di semua hari Minggu dalam rentang ini.`)}</p>${peakHari}</div></div>
   </div>
 
   <div class="card"><div class="ch"><h4>Transaksi Terbaru</h4><a href="#transaksi?ke=t-riwayat" class="btn sm">Selengkapnya</a></div><div class="tw"><table data-size="99"><tr><th>No</th><th>Kode</th><th>Waktu</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th></tr>${
@@ -1608,7 +1615,7 @@ export function stok() {
     shellRef
   );
   return `<div class="card"><div class="ch"><h4>Catat Mutasi / Penyesuaian Stok</h4></div><div class="cb"><form id="mform"><div class="row"><div class="fg"><label for="mpcari">Produk</label>${kotakProduk('mp', S.mpid)}<small class="hint" id="mhint"></small></div><div class="fg"><label>Jenis Mutasi${tip('Barang Masuk: stok bertambah karena belanja dari pemasok. Barang Keluar: stok berkurang di luar penjualan (rusak, hilang). Penyesuaian: betulkan jumlah stok di aplikasi agar sama dengan barang yang benar-benar ada di rak, misalnya setelah menghitung ulang barang di rak di toko.')}</label><select id="mjenis"><option value="masuk">Barang Masuk (+)</option><option value="keluar">Barang Keluar (-)</option><option value="penyesuaian">Penyesuaian (ubah stok langsung)</option></select></div></div><div class="row"><div class="fg"><label for="mjml"><span id="mjml-l">Jumlah</span><span id="mjml-tip">${tip('Untuk Barang Masuk dan Keluar, isi jumlah yang bertambah atau berkurang. Untuk Penyesuaian, isi stok sebenarnya di rak, bukan selisihnya. Contoh: sistem 10, di rak ada 8, isi 8. Sistem otomatis mencatat -2.')}</span></label><input id="mjml" type="number" min="1" step="1" required></div><div class="fg" id="mhb-w"><label for="mhb">Harga beli (Rp)</label><input id="mhb" type="number" min="0" step="any"></div></div><div class="fg"><label for="mcat">Catatan / alasan</label><input id="mcat" placeholder="Misal: rusak, hilang, bonus pemasok"></div><button class="btn bp">Simpan</button></form></div></div>
-  <div class="card"><div class="ch"><div class="ch-baris"><h4>Riwayat Mutasi Stok (${rec.length}${semua.length > rec.length ? ' terbaru' : ''}${mp !== 'semua' || fj ? ' dari ' + seluruh.length : ''})</h4>${rec.length ? btnXls('Riwayat Mutasi Stok') : ''}</div><div class="flt"><select id="fmup" aria-label="Saring periode mutasi"><optgroup label="Periode cepat">${opsiTetapM.map(opsiHtmlM).join('')}</optgroup>${opsiBulanM.length ? `<optgroup label="Per bulan">${opsiBulanM.map(opsiHtmlM).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentangM ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${pakaiRentangM ? kotakTanggal('mu', dariM, sampaiM, true) : ''}<select id="fjenis" aria-label="Saring jenis mutasi"><option value="">Semua jenis</option>${Object.entries(jb).map(([k, v]) => `<option value="${k}"${k === fj ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></div></div><p class="note" style="margin:0;padding:12px 20px 0">Kolom <b>Perubahan</b> = selisih stok: <b class="pos">+</b> artinya stok bertambah, <b class="neg">−</b> artinya stok berkurang (dibanding kolom Sebelum).</p><div class="tw"><table data-size="5"><tr><th>No</th><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Perubahan</th><th class="r">Sebelum</th><th class="r">Sesudah</th><th>Catatan</th></tr>
+  <div class="card"><div class="ch"><div class="ch-baris"><h4>Riwayat Mutasi Stok (${rec.length}${semua.length > rec.length ? ' terbaru' : ''}${mp !== 'semua' || fj ? ' dari ' + seluruh.length : ''})</h4>${rec.length ? btnXls('Riwayat Mutasi Stok') : ''}</div><div class="flt"><select id="fmup" aria-label="Saring periode mutasi"><optgroup label="Periode cepat">${opsiTetapM.map(opsiHtmlM).join('')}</optgroup>${opsiBulanM.length ? `<optgroup label="Per bulan">${opsiBulanM.map(opsiHtmlM).join('')}</optgroup>` : ''}<option value="rentang"${pakaiRentangM ? ' selected' : ''}>Pilih tanggal (dari–sampai)</option></select>${pakaiRentangM ? kotakTanggal('mu', dariM, sampaiM, true) : ''}<select id="fjenis" aria-label="Saring jenis mutasi"><option value="">Semua jenis</option>${Object.entries(jb).filter(([k]) => k !== 'jual').map(([k, v]) => `<option value="${k}"${k === fj ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></div></div><p class="note" style="margin:0;padding:12px 20px 0">Kolom <b>Perubahan</b> = selisih stok: <b class="pos">+</b> artinya stok bertambah, <b class="neg">−</b> artinya stok berkurang (dibanding kolom Sebelum).</p><div class="tw"><table data-size="5"><tr><th>No</th><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Perubahan</th><th class="r">Sebelum</th><th class="r">Sesudah</th><th>Catatan</th></tr>
   ${rec
     .map((m, i) => {
       const p = prod(m.produk_id),
