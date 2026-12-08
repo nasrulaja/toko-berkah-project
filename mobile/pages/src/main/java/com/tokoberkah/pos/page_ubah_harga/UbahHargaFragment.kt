@@ -151,6 +151,10 @@ class UbahHargaFragment : Fragment(R.layout.fragment_ubah_harga) {
         }
 
         ProductRepository.updatePrice(p, newPrice, reason)
+        // Kirim ke database (harga + riwayat dengan alasan & sumber "android") di thread latar.
+        p.serverId?.let { id ->
+            Thread { com.tokoberkah.pos.data.api.RemoteCatalog.patchPrice(id, newPrice, reason) }.start()
+        }
         Toast.makeText(
             requireContext(),
             "Harga berhasil diperbarui menjadi ${newPrice.rp()}.",

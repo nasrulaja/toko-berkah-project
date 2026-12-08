@@ -21,6 +21,7 @@ class HistoryAdapter(
         val activeBadge: TextView = view.findViewById(R.id.tvActiveBadge)
         val prices: TextView = view.findViewById(R.id.tvPrices)
         val by: TextView = view.findViewById(R.id.tvBy)
+        val reason: TextView = view.findViewById(R.id.tvReason)
         val delta: TextView = view.findViewById(R.id.tvDelta)
     }
 
@@ -36,7 +37,8 @@ class HistoryAdapter(
 
         holder.date.text = "${entry.date} • ${entry.time}"
         holder.prices.text = "${entry.oldPrice.rp()} → ${entry.newPrice.rp()}"
-        holder.by.text = "Oleh ${entry.by}"
+        holder.by.text = "Dari ${entry.by}"
+        holder.reason.text = "Alasan: ${entry.reason}"
 
         holder.activeBadge.visibility =
             if (position == 0) View.VISIBLE else View.GONE

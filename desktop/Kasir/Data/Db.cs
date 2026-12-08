@@ -172,10 +172,41 @@ UPDATE produk SET kategori='Bahan Pokok' WHERE kode IN ('8991004','8991005','899
             using var r = cmd.ExecuteReader();
             while (r.Read()) lama.Add((r.GetInt64(0), r.GetInt64(1), r.GetInt32(2)));
         }
+        // Harga yang sekarang tersimpan di database, untuk mendeteksi perubahan harga (riwayat_harga).
+        var hargaDb = new Dictionary<int, long>();
+        try
+        {
+            var ids = new List<string>();
+            foreach (var p in lama) ids.Add(p.SupaId.ToString());
+            if (ids.Count > 0)
+                foreach (var o in Supa.Get($"produk?select=id,harga_jual&id=in.({string.Join(",", ids)})"))
+                    hargaDb[o["id"]!.GetValue<int>()] = (long)Math.Round(o["harga_jual"]!.GetValue<double>());
+        }
+        catch { /* tanpa data pembanding, riwayat harga dilewati; sinkron tetap jalan */ }
+
         foreach (var p in lama)
         {
             var body = new JsonObject { ["stok"] = p.Stok, ["harga_jual"] = p.Harga };
             Supa.Patch($"produk?id=eq.{p.SupaId}", body);
+            if (hargaDb.TryGetValue(p.SupaId, out var sebelum) && sebelum != p.Harga)
+            {
+                try
+                {
+                    Supa.Post("riwayat_harga", new JsonArray
+                    {
+                        new JsonObject
+                        {
+                            ["produk_id"] = p.SupaId,
+                            ["harga_lama"] = sebelum,
+                            ["harga_baru"] = p.Harga,
+                            ["alasan"] = "Harga diubah dari aplikasi kasir (desktop)",
+                            ["sumber"] = "desktop",
+                            ["waktu"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                        }
+                    }, false);
+                }
+                catch { /* gagal mencatat riwayat tidak membatalkan sinkron */ }
+            }
         }
         return lama.Count;
     }

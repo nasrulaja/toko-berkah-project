@@ -59,7 +59,7 @@ object ProductRepository {
                 time = timeFormat.format(now),
                 oldPrice = old,
                 newPrice = newPrice,
-                by = "Pemilik toko",
+                by = "Android",
                 reason = reason.trim().ifEmpty { "Penyesuaian harga manual." }
             )
         )

@@ -10,7 +10,7 @@
    pemanggilnya (pages.js) yang membuat berkas dari data sungguhan.
    ========================================================================== */
 
-import { bacaPeriode } from './ai-analisis.js?v=20261210w';
+import { bacaPeriode } from './ai-analisis.js?v=20261212a';
 
 /** Kata yang menandakan pengguna ingin berkas Excel, bukan sekadar bertanya. */
 const MINTA_BERKAS =

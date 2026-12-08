@@ -52,6 +52,15 @@
             tools:text="Rp 33.000 → Rp 34.000" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/tvReason"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/navy"
+        android:textSize="13sp"
+        tools:text="Alasan: Harga kulak naik" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -66,7 +75,7 @@
             android:layout_weight="1"
             android:textColor="@color/gray_text"
             android:textSize="12sp"
-            tools:text="Oleh Pemilik toko" />
+            tools:text="Dari Android" />
 
         <TextView
             android:id="@+id/tvDelta"
