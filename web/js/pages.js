@@ -2125,19 +2125,27 @@ export function saveP(d, p) {
 }
 
 const NAMA_SUMBER = { web: 'Web', android: 'Android', desktop: 'Desktop', backend: 'Server', lainnya: 'Lainnya' };
+const WARNA_SUMBER = { web: '#2f7dd1', android: '#2f9e6b', desktop: '#7a5cc9', backend: '#8a8f98', lainnya: '#8a8f98' };
 
-/** Isi jendela Riwayat Harga satu produk: tanggal, harga lama -> baru, selisih, alasan, dan asal perubahan. | param: p (produk) | return: string HTML */
+/** Isi jendela Riwayat Harga satu produk: kartu per perubahan (waktu, harga lama -> baru, selisih, alasan, asal). | param: p (produk) | return: string HTML */
 export function riwayatHargaHtml(p) {
   const rows = (db.riwayat_harga || []).filter((r) => r.produk_id === p.id).sort((x, y) => new Date(y.waktu) - new Date(x.waktu));
   const info = tip('Setiap kali harga jual diubah (dari web, aplikasi Android, atau komputer kasir), perubahannya dicatat di sini lengkap dengan alasan dan asalnya.');
-  if (!rows.length) return `<p class="note">Belum ada perubahan harga yang tercatat untuk <b>${esc(p.nama)}</b>. ${info}</p>`;
-  const tr = rows
-    .map((r) => {
+  const kepala = `<div style="display:flex;align-items:center;gap:6px;margin:0 0 12px"><b style="font-size:15px">${esc(p.nama)}</b>${info}</div>`;
+  if (!rows.length)
+    return `${kepala}<div style="text-align:center;padding:22px 8px;opacity:.75"><b>Belum ada perubahan harga</b><br><small>Harga sekarang ${rp(p.harga)}. Perubahan berikutnya akan tercatat di sini.</small></div>`;
+  const kartu = rows
+    .map((r, i) => {
       const s = (r.harga_baru ?? 0) - (r.harga_lama ?? 0);
-      return `<tr><td class="l">${dt(r.waktu)}</td><td class="r">${rp(r.harga_lama)} → <b>${rp(r.harga_baru)}</b><small class="b ${s > 0 ? 'g' : 'r'}" style="display:inline-block;margin-top:2px">${s > 0 ? 'Naik' : 'Turun'} ${rp(Math.abs(s))}</small></td><td class="l">${esc(r.alasan || '-')}</td><td class="l"><span class="b">${esc(NAMA_SUMBER[r.sumber] || r.sumber)}</span></td></tr>`;
+      const naik = s > 0;
+      const warna = WARNA_SUMBER[r.sumber] || WARNA_SUMBER.lainnya;
+      return `<div style="background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);border-radius:14px;padding:12px 14px;display:grid;gap:6px${i === 0 ? ';box-shadow:0 0 0 2px rgba(47,125,209,.28)' : ''}">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;opacity:.8"><span>${dt(r.waktu)}${i === 0 ? ' · <b>Harga aktif</b>' : ''}</span><span style="background:${warna};color:#fff;border-radius:999px;padding:2px 10px;font-weight:600">${esc(NAMA_SUMBER[r.sumber] || r.sumber)}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:16px"><span style="opacity:.65">${rp(r.harga_lama)}</span> → <b>${rp(r.harga_baru)}</b></span><span class="b ${naik ? 'g' : 'r'}">${naik ? 'Naik' : 'Turun'} ${rp(Math.abs(s))}</span></div>
+<div style="font-size:13px"><span style="opacity:.65">Alasan:</span> ${esc(r.alasan || '-')}</div></div>`;
     })
     .join('');
-  return `<p class="note" style="margin:0 0 8px"><b>${esc(p.nama)}</b> ${info}</p><div class="tw"><table><thead><tr><th class="l">Waktu</th><th class="r">Harga jual</th><th class="l">Alasan</th><th class="l">Dari</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+  return `${kepala}<div style="display:grid;gap:10px;max-height:60vh;overflow-y:auto;padding:2px">${kartu}</div><small style="display:block;margin-top:10px;opacity:.7">${rows.length} perubahan tercatat</small>`;
 }
 
 export function kform(k) {
