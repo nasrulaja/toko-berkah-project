@@ -264,8 +264,10 @@ export async function muatDB() {
     riwayat_harga: (Array.isArray(riwayatHarga) ? riwayatHarga : []).map((r) => ({
       id: r.id,
       produk_id: r.produk_id,
-      harga_lama: r.harga_lama,
-      harga_baru: r.harga_baru,
+      // tabel memakai harga_sebelum/harga_sesudah; aplikasi memakai
+      // harga_lama/harga_baru. Terima keduanya agar data lama tetap terbaca.
+      harga_lama: r.harga_sebelum ?? r.harga_lama ?? 0,
+      harga_baru: r.harga_sesudah ?? r.harga_baru ?? 0,
       alasan: r.alasan || '',
       sumber: r.sumber || 'lainnya',
       user_id: r.user_id,
@@ -409,19 +411,32 @@ export async function simpanDB(data) {
       }));
     await insert('stok_mutasi', mutBaru);
 
-    // 5) RIWAYAT HARGA: hanya yang baru dicatat dari web (belum bertanda _db)
+    // 5) RIWAYAT HARGA: hanya yang baru dicatat dari web (belum bertanda _db).
+    //    Tabel ini opsional: bila belum dibuat di Supabase, JANGAN gagalkan
+    //    seluruh penyimpanan — produk, stok, dan mutasi harus tetap tersimpan.
+    //    Sebelumnya insert() tanpa penjaga sehingga satu galat di sini membuat
+    //    perubahan produk ikut gagal ("gagal menyimpan ke basisdata").
     const rhBaru = (data.riwayat_harga || [])
       .filter((r) => !r._db && petaProd.get(r.produk_id) === undefined)
       .map((r) => ({
         produk_id: r.produk_id,
-        harga_lama: r.harga_lama,
-        harga_baru: r.harga_baru,
-        alasan: r.alasan,
+        // nama kolom di tabel Supabase: harga_sebelum / harga_sesudah
+        // (bukan harga_lama / harga_baru — itu nama properti di aplikasi)
+        harga_sebelum: r.harga_lama ?? 0,
+        harga_sesudah: r.harga_baru ?? 0,
+        alasan: r.alasan || 'Penyesuaian harga manual.',
         sumber: 'web',
         user_id: r.user_id || null,
         waktu: waktuDb(r.waktu)
       }));
-    await insert('riwayat_harga', rhBaru);
+    if (rhBaru.length) {
+      try {
+        await insert('riwayat_harga', rhBaru);
+      } catch (e) {
+        // simpan sebagai peringatan, bukan kegagalan: perubahan produk tetap sah
+        console.warn('Riwayat harga gagal disimpan:', galat(e));
+      }
+    }
 
     return { ok: true };
   } catch (e) {

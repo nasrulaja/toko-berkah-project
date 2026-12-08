@@ -10,7 +10,7 @@
    jalan walau kunci Groq belum diisi.
    ========================================================================== */
 
-import { db, sah } from './db.js?v=20261212g';
+import { db, sah } from './db.js?v=20261212h';
 
 /* Versi db.js di atas HARUS sama dengan modul lain (lihat catatan di laporan-ai.js). */
 
