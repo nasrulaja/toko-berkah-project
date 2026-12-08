@@ -904,7 +904,7 @@ export function produk() {
     list
       .map((p, i) => {
         const k = kat(p.kategori_id);
-        return `<tr><td>${i + 1}</td><td class="l"><b>${esc(p.nama)}</b></td><td class="l">${esc(k?.nama || '-')}</td><td class="l"><code>${esc(p.barcode || '-')}</code></td><td class="r">${rp(p.harga)}</td><td class="r">${rp(p.harga_beli)}</td><td class="r"><span class="b ${p.stok <= p.stok_minimum ? 'r' : 'g'}">${p.stok}</span>${(p.isi_pack || 1) > 1 ? `<small class="pk">${packTxt(p)}</small>` : ''}</td><td class="r">${p.stok_minimum}</td><td class="r"><button class="btn sm" data-act="riwp" data-id="${p.id}">Riwayat</button> <button class="btn sm" data-act="editp" data-id="${p.id}">Ubah</button></td></tr>`;
+        return `<tr><td>${i + 1}</td><td class="l"><b>${esc(p.nama)}</b></td><td class="l">${esc(k?.nama || '-')}</td><td class="l"><code>${esc(p.barcode || '-')}</code></td><td class="r">${rp(p.harga)}</td><td class="r">${rp(p.harga_beli)}</td><td class="r"><span class="b ${p.stok <= p.stok_minimum ? 'r' : 'g'}">${p.stok}</span>${(p.isi_pack || 1) > 1 ? `<small class="pk">${packTxt(p)}</small>` : ''}</td><td class="r">${p.stok_minimum}</td><td class="r"><div style="display:inline-flex;gap:6px;white-space:nowrap"><button class="btn sm" style="min-width:68px" data-act="riwp" data-id="${p.id}">Riwayat</button><button class="btn sm" style="min-width:52px" data-act="editp" data-id="${p.id}">Ubah</button></div></td></tr>`;
       })
       .join('') || `<tr><td colspan="9">${fk ? 'Tidak ada produk di kategori ini.' : 'Belum ada produk.'}</td></tr>`
   }</table></div></div>
