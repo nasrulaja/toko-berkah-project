@@ -45,3 +45,4 @@ release-assets/
 cloudflared.exe
 tunnel.log
 tunnel.err
+.pesan.txt

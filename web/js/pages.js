@@ -21,16 +21,16 @@
               ulang seluruh kerangka (mis. setelah login atau simpan data)
    ========================================================================== */
 
-import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261212g';
+import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261212h';
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210j';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261210o';
-import { hapusRiwayatHarga } from './core/api.js?v=20261212g';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261212g';
-import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261212g';
-import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261212g';
-import { susunLaporan } from './core/laporan-ai.js?v=20261212g';
-import { ringkasData } from './core/ai-data.js?v=20261212g';
+import { hapusRiwayatHarga } from './core/api.js?v=20261212h';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261212h';
+import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261212h';
+import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261212h';
+import { susunLaporan } from './core/laporan-ai.js?v=20261212h';
+import { ringkasData } from './core/ai-data.js?v=20261212h';
 
 let S = {};
 
