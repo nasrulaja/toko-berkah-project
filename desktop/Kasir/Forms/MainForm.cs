@@ -433,7 +433,22 @@ public class MainForm : Form
         if (teks.Length == 0) return;
         long qty = Math.Max(1, Db.ToInt(entQty.Text));
         var p = Db.CariKode(teks);
-        if (p == null) { CariDialog(teks); return; } // tidak ketemu kode -> cari berdasarkan nama
+        if (p == null)
+        {
+            // Tidak ketemu sebagai kode/barcode. Kalau nama pun tidak ada yang cocok, beri peringatan
+            // (tidak membuka daftar kosong). Kalau ada yang cocok, tampilkan daftar untuk dipilih.
+            if (Db.Cari(teks, null, 1).Count == 0)
+            {
+                System.Media.SystemSounds.Beep.Play();
+                MessageBox.Show($"Barang \"{teks}\" tidak ditemukan.\n\nPeriksa kode, barcode, atau nama barangnya.",
+                    "Barang tidak ditemukan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                entKode.Focus();
+                entKode.SelectAll();
+                return;
+            }
+            CariDialog(teks);
+            return;
+        }
         Masukkan(p, qty);
     }
 
