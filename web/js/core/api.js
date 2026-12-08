@@ -471,6 +471,18 @@ export async function ubahStatusTransaksi(id, status) {
   }
 }
 
+/** Menghapus satu baris riwayat harga di Supabase.
+ *  Dipakai tombol tempat sampah pada baris "Perubahan harga" di halaman Notifikasi.
+ *  param: id (id riwayat_harga) | return: Promise<{ok,pesan?}> */
+export async function hapusRiwayatHarga(id) {
+  try {
+    await tulis('DELETE', `riwayat_harga?id=eq.${+id}`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, pesan: galat(e) };
+  }
+}
+
 /** Uji koneksi ke Supabase (dipakai halaman Pengaturan). | param: - | return: Promise<{ok,pesan}> */
 export async function ujiKoneksi() {
   try {

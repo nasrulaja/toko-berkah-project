@@ -18,9 +18,9 @@
    NAV : susunan menu sidebar, dikelompokkan per grup
    ========================================================================== */
 
-import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261212a';
+import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261212g';
 import { $, esc, rp, dt, ico, toast, modal, ask, tip } from './ui.js?v=20261210j';
-import { dengarScanner } from './core/scan.js?v=20261212a';
+import { dengarScanner } from './core/scan.js?v=20261212g';
 import {
   terapkanFilter,
   dashboard,
@@ -42,7 +42,7 @@ import {
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261212f';
+} from './pages.js?v=20261212g';
 
 const PG = {
   dashboard: { t: 'Beranda', s: '', html: dashboard },

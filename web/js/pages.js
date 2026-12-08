@@ -21,15 +21,16 @@
               ulang seluruh kerangka (mis. setelah login atau simpan data)
    ========================================================================== */
 
-import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261212a';
+import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261212g';
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210j';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261210o';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261212a';
-import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261212a';
-import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261212a';
-import { susunLaporan } from './core/laporan-ai.js?v=20261212a';
-import { ringkasData } from './core/ai-data.js?v=20261212a';
+import { hapusRiwayatHarga } from './core/api.js?v=20261212g';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261212g';
+import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261212g';
+import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261212g';
+import { susunLaporan } from './core/laporan-ai.js?v=20261212g';
+import { ringkasData } from './core/ai-data.js?v=20261212g';
 
 let S = {};
 
@@ -977,9 +978,32 @@ const nevents = () => {
       b: x.selisih === 0 ? 'uang sesuai catatan.' : (x.selisih < 0 ? 'uang kurang ' : 'uang lebih ') + rp(Math.abs(x.selisih)) + '.'
     })
   );
+  // Perubahan harga jual. Sumbernya tabel riwayat_harga (permanen di Supabase),
+  // jadi baris ini TIDAK ikut terhapus oleh tombol "Hapus semua" — penanda
+  // tetap: true membuat nevents() melewatinya. Tombol hapus per baris memakai
+  // hid (id riwayat_harga), lihat bindHapusHarga().
+  (db.riwayat_harga || []).forEach((r) => {
+    const naik = (r.harga_baru ?? 0) > (r.harga_lama ?? 0);
+    out.push({
+      w: r.waktu,
+      ic: 'tag',
+      c: naik ? 'o' : 'g',
+      to: '#produk',
+      tetap: true,
+      hid: r.id,
+      a: 'Harga ' + nama(r.produk_id) + (naik ? ' naik' : ' turun'),
+      b:
+        rp(r.harga_lama ?? 0) +
+        ' → ' +
+        rp(r.harga_baru ?? 0) +
+        (r.alasan ? ' (' + r.alasan + ')' : '') +
+        '.'
+    });
+  });
   const st = nstate();
   return out
-    .filter((e) => new Date(e.w).getTime() > st.clear)
+    // baris tetap (perubahan harga) selalu tampil, apa pun waktu "Hapus semua"
+    .filter((e) => e.tetap || new Date(e.w).getTime() > st.clear)
     .sort((a, b) => (a.w < b.w ? 1 : -1))
     .map((e) => ({ ...e, ts: new Date(e.w).getTime(), id: e.to + '|' + e.w + '|' + e.a }));
 };
@@ -1011,9 +1035,9 @@ export function notifikasi() {
   const st = nstate(),
     ev = nevents(),
     lowN = low().length;
-  // filter: semua / belum dibaca / penjualan / stok / tutup buku
-  const fk = ['semua', 'baru', 'jual', 'stok', 'tutup'].includes(S.nf) ? S.nf : 'semua';
-  const jenis = (e) => (e.to === '#transaksi' ? 'jual' : e.to === '#tutup-buku' ? 'tutup' : 'stok');
+  // filter: semua / belum dibaca / penjualan / stok / tutup buku / perubahan harga
+  const fk = ['semua', 'baru', 'jual', 'stok', 'tutup', 'harga'].includes(S.nf) ? S.nf : 'semua';
+  const jenis = (e) => (e.hid ? 'harga' : e.to === '#transaksi' ? 'jual' : e.to === '#tutup-buku' ? 'tutup' : 'stok');
   const baru = (e) => e.ts > st.read && !st.seen.includes(e.id);
   const list = ev.filter((e) => (fk === 'semua' ? true : fk === 'baru' ? baru(e) : jenis(e) === fk));
   setTimeout(() => {
@@ -1042,6 +1066,34 @@ export function notifikasi() {
         a.classList.remove('nw');
       });
     });
+    // Tombol tempat sampah pada baris "Perubahan harga": satu-satunya jalan
+    // menghapus catatan riwayat harga. Dihapus di Supabase, lalu data dimuat
+    // ulang supaya daftar notifikasi ikut bersih.
+    document.querySelectorAll('[data-hapharga]').forEach((b) => {
+      b.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const id = +b.dataset.hapharga,
+          r = (db.riwayat_harga || []).find((x) => x.id === id);
+        if (!r) return;
+        const namaP = db.produk.find((p) => p.id === r.produk_id)?.nama || 'produk ini';
+        ask(`Hapus catatan perubahan harga ${namaP}? Catatan ini hilang permanen.`, async () => {
+          b.disabled = true;
+          const hasil = await hapusRiwayatHarga(id);
+          if (!hasil.ok) {
+            b.disabled = false;
+            return toast('Gagal menghapus: ' + hasil.pesan);
+          }
+          try {
+            setDB(await load());
+          } catch {
+            /* gagal muat ulang: baris tetap dihapus di server, tampilan ikut disegarkan */
+          }
+          toast('Catatan perubahan harga dihapus');
+          shellRef();
+        });
+      });
+    });
     const r = $('#nread'),
       d = $('#nclear');
     if (r)
@@ -1052,17 +1104,21 @@ export function notifikasi() {
       };
     if (d)
       d.onclick = () =>
-        ask('Hapus semua notifikasi? Riwayat transaksi dan stok tidak ikut terhapus.', () => {
-          nsave({ ...nstate(), read: Date.now(), clear: Date.now() });
-          shellRef();
-        });
+        ask(
+          'Hapus semua notifikasi? Riwayat transaksi dan stok tidak ikut terhapus. Catatan perubahan harga tetap disimpan (hapus lewat tombol tempat sampah pada barisnya).',
+          () => {
+            nsave({ ...nstate(), read: Date.now(), clear: Date.now() });
+            shellRef();
+          }
+        );
   });
   const opsi = [
     ['semua', `Semua (${ev.length})`],
     ['baru', `Belum dibaca (${ev.filter(baru).length})`],
     ['jual', 'Penjualan'],
     ['stok', 'Stok'],
-    ['tutup', 'Tutup buku']
+    ['tutup', 'Tutup buku'],
+    ['harga', 'Perubahan harga']
   ];
   return `<div class="card"><div class="ch"><h4>Aktivitas Terbaru (${list.length}) <small id="ncount" class="note"></small></h4><div class="nact"><div class="flt"><input id="ncari" type="search" placeholder="Cari notifikasi…" aria-label="Cari notifikasi" autocomplete="off"><select id="nf" aria-label="Saring jenis notifikasi">${opsi
     .map(([k, v]) => `<option value="${k}"${k === fk ? ' selected' : ''}>${esc(v)}</option>`)
@@ -1079,7 +1135,11 @@ export function notifikasi() {
                 i + 1
               }</span><span class="nic ${e.c}">${ico(e.ic)}</span><span class="ntx"><b>${esc(e.a)}</b> ${esc(
                 e.b
-              )}</span><span class="ntm">${ago(e.w)}</span></a>`
+              )}</span>${
+                e.hid
+                  ? `<button type="button" class="btn sm bd ntdel" data-hapharga="${e.hid}" aria-label="Hapus catatan perubahan harga ini" title="Hapus catatan perubahan harga ini">${ico('trash')}</button>`
+                  : ''
+              }<span class="ntm">${ago(e.w)}</span></a>`
           )
           .join('')}</div>`
       : empty(

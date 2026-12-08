@@ -11,7 +11,7 @@
      BAGIAN 3  MUTASI STOK          mut(), terkunci()
    ========================================================================== */
 
-import { muatDB, simpanDB, ubahStatusTransaksi, galat } from './api.js?v=20261212a';
+import { muatDB, simpanDB, ubahStatusTransaksi, galat } from './api.js?v=20261212g';
 export { galat };
 
 /* ==========================================================================
