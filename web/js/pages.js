@@ -1137,7 +1137,7 @@ export function notifikasi() {
                 e.b
               )}</span>${
                 e.hid
-                  ? `<button type="button" class="btn sm bd ntdel" data-hapharga="${e.hid}" aria-label="Hapus catatan perubahan harga ini" title="Hapus catatan perubahan harga ini">${ico('trash')}</button>`
+                  ? `<button type="button" class="ntdel" data-hapharga="${e.hid}" aria-label="Hapus catatan perubahan harga ini" title="Hapus catatan perubahan harga ini">${ico('trash')}</button>`
                   : ''
               }<span class="ntm">${ago(e.w)}</span></a>`
           )

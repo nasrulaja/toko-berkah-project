@@ -705,6 +705,17 @@
 .nic.r { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
 .ntx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ntm { flex: none; font-size: 12px; color: var(--mt, #6b7a90); white-space: nowrap; }
+/* Tombol hapus pada baris "Perubahan harga": ikon halus, bukan tombol merah.
+   Disembunyikan sampai baris disentuh (hover/fokus) agar tidak berisik. */
+.ntdel { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--mt, #6b7a90); cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s; }
+.ntdel svg { width: 16px; height: 16px; }
+.nt:hover .ntdel, .ntdel:focus-visible { opacity: 1; }
+.ntdel:hover { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+.ntdel:active { transform: scale(0.94); }
+/* Di layar sentuh tidak ada hover: tombol harus selalu terlihat. */
+@media (hover: none), (max-width: 640px) {
+  .ntdel { opacity: 1; }
+}
 @media (max-width: 640px) {
   .nt { flex-wrap: wrap; align-items: flex-start; padding: 12px 14px; }
   .ntx { flex-basis: calc(100% - 52px); }
