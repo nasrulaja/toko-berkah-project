@@ -405,7 +405,7 @@ class BarangMasukActivity : AppCompatActivity() {
             if (id != null) {
                 tersimpan = RemoteCatalog.postStockMasuk(id, n)
                 if (tersimpan && sellPrice != null && sellPrice > 0 && sellPrice != target.price) {
-                    RemoteCatalog.patchPrice(id, sellPrice)
+                    RemoteCatalog.patchPrice(id, sellPrice, "Harga jual diubah saat barang masuk")
                 }
                 if (tersimpan) {
                     RemoteCatalog.fetchProducts()?.let {

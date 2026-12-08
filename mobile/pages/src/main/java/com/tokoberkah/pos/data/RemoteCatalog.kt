@@ -1,5 +1,6 @@
 package com.tokoberkah.pos.data.api
 
+import com.tokoberkah.pos.data.PriceChange
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -36,8 +37,10 @@ object RemoteCatalog {
 
     /** Waktu ISO-8001 ala backend (untuk kolom updated_at / waktu). */
     private fun isoNow(): String =
-        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'+07:00'", Locale.US).apply {
+            // Kolom waktu di database tanpa zona & dianggap WIB: kirim jam WIB + penanda +07:00,
+            // bukan UTC ("...Z") yang akan tampil 7 jam lebih awal.
+            timeZone = TimeZone.getTimeZone("Asia/Jakarta")
         }.format(Date())
 
     /** Nama kategori dari embed `kategori: { nama }`; null bila tak ada. */
@@ -139,11 +142,76 @@ object RemoteCatalog {
         return ApiClient.post("stok_mutasi", mutasi) != null
     }
 
-    /** Ubah harga jual di database (tabel `produk`). */
-    fun patchPrice(produkId: Int, harga: Int): Boolean {
+    /**
+     * Ubah harga jual di database (tabel `produk`) dan catat ke `riwayat_harga`
+     * (harga lama -> baru, [alasan], sumber "android") supaya terlihat juga di web.
+     * Gagal mencatat riwayat tidak membatalkan perubahan harganya.
+     */
+    fun patchPrice(produkId: Int, harga: Int, alasan: String): Boolean {
+        val lama = ApiClient.get("produk?select=harga_jual&id=eq.$produkId")?.let {
+            try {
+                JSONArray(it).optJSONObject(0)?.optInt("harga_jual")
+            } catch (e: Exception) {
+                null
+            }
+        }
+        val iso = isoNow()
         val body = JSONObject()
             .put("harga_jual", harga)
-            .put("updated_at", isoNow())
-        return ApiClient.patch("produk?id=eq.$produkId", body) != null
+            .put("updated_at", iso)
+        if (ApiClient.patch("produk?id=eq.$produkId", body) == null) return false
+        if (lama != null && lama != harga) {
+            val baris = JSONArray().put(
+                JSONObject()
+                    .put("produk_id", produkId)
+                    .put("harga_lama", lama)
+                    .put("harga_baru", harga)
+                    .put("alasan", alasan.trim().ifEmpty { "Penyesuaian harga manual." })
+                    .put("sumber", "android")
+                    .put("waktu", iso)
+            )
+            ApiClient.post("riwayat_harga", baris)
+        }
+        return true
+    }
+
+    /** Riwayat perubahan harga satu produk dari database (terbaru dulu); null bila gagal diunduh. */
+    fun fetchPriceHistory(produkId: Int): List<PriceChange>? {
+        val body = ApiClient.get("riwayat_harga?select=*&produk_id=eq.$produkId&order=waktu.desc&limit=200")
+            ?: return null
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val waktu = o.optString("waktu") // "2026-12-08T11:56:00" (jam WIB)
+                PriceChange(
+                    date = tanggalIndo(waktu.take(10)),
+                    time = waktu.drop(11).take(5).replace(':', '.'),
+                    oldPrice = o.optInt("harga_lama"),
+                    newPrice = o.optInt("harga_baru"),
+                    by = namaSumber(o.optString("sumber")),
+                    reason = o.optString("alasan").ifEmpty { "-" }
+                )
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun namaSumber(s: String): String = when (s) {
+        "web" -> "Web"
+        "android" -> "Android"
+        "desktop" -> "Desktop"
+        "backend" -> "Server"
+        else -> "Lainnya"
+    }
+
+    /** "2026-12-08" -> "08 Des 2026". */
+    private fun tanggalIndo(ymd: String): String {
+        val p = ymd.split("-")
+        if (p.size != 3) return ymd
+        val bulan = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+        val m = p[1].toIntOrNull() ?: return ymd
+        return "${p[2]} ${bulan.getOrElse(m - 1) { p[1] }} ${p[0]}"
     }
 }

@@ -170,6 +170,8 @@ export async function muatDB() {
     get('stok_mutasi', 'select=*&order=id'),
     get('tutup_buku', 'select=*&order=id')
   ]);
+  // riwayat perubahan harga: tabel baru, bila belum dibuat di Supabase cukup dianggap kosong
+  const riwayatHarga = await get('riwayat_harga', 'select=*&order=waktu.desc&limit=2000').catch(() => []);
   const transaksi = (transaksiMentah || []).filter((t) => t && typeof t === 'object' && 'id' in t);
   STATUS_ADA = transaksi.some((t) => 'status' in t);
 
@@ -257,6 +259,18 @@ export async function muatDB() {
       harga_beli: beli.get(d.produk_id) ?? null,
       jumlah: d.jumlah,
       subtotal: d.subtotal
+    })),
+
+    riwayat_harga: (Array.isArray(riwayatHarga) ? riwayatHarga : []).map((r) => ({
+      id: r.id,
+      produk_id: r.produk_id,
+      harga_lama: r.harga_lama,
+      harga_baru: r.harga_baru,
+      alasan: r.alasan || '',
+      sumber: r.sumber || 'lainnya',
+      user_id: r.user_id,
+      waktu: iso(r.waktu),
+      _db: true
     })),
 
     mutasi: mutasi.map((m) => ({
@@ -394,6 +408,20 @@ export async function simpanDB(data) {
         user_id: m.user_id || null
       }));
     await insert('stok_mutasi', mutBaru);
+
+    // 5) RIWAYAT HARGA: hanya yang baru dicatat dari web (belum bertanda _db)
+    const rhBaru = (data.riwayat_harga || [])
+      .filter((r) => !r._db && petaProd.get(r.produk_id) === undefined)
+      .map((r) => ({
+        produk_id: r.produk_id,
+        harga_lama: r.harga_lama,
+        harga_baru: r.harga_baru,
+        alasan: r.alasan,
+        sumber: 'web',
+        user_id: r.user_id || null,
+        waktu: waktuDb(r.waktu)
+      }));
+    await insert('riwayat_harga', rhBaru);
 
     return { ok: true };
   } catch (e) {

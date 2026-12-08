@@ -13,7 +13,7 @@
    - Bila data belum termuat, kembalikan teks kosong (bukan galat).
    ========================================================================== */
 
-import { db } from './db.js?v=20261204a';
+import { db } from './db.js?v=20261212a';
 
 /* Versi di atas HARUS sama dengan pages.js/app.js/db.js lain. Bila berbeda,
    browser memuat db.js sebagai modul kedua yang db-nya tidak pernah diisi. */

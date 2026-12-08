@@ -21,15 +21,15 @@
               ulang seluruh kerangka (mis. setelah login atau simpan data)
    ========================================================================== */
 
-import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261204a';
+import { db, me, save, mut, KS, setMe, terkunci, sah, setStatusTransaksi, dbGalat, load, setDB, galat } from './core/db.js?v=20261212a';
 import { $, $$, esc, rp, dk, dt, ico, toast, modal, ask, opts, popt, empty, today, tip } from './ui.js?v=20261210j';
 import { barChart, donut, spark, short } from './charts.js?v=20261205p';
 import { unduhXls } from './core/excel.js?v=20261210o';
-import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261210o';
-import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261210w';
-import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261210w';
-import { susunLaporan } from './core/laporan-ai.js?v=20261210w';
-import { ringkasData } from './core/ai-data.js?v=20261210j';
+import { tanyaAI, saringTanya, PENOLAKAN } from './core/ai.js?v=20261212a';
+import { deteksiMintaExcel, cariRentang } from './core/ai-laporan.js?v=20261212a';
+import { jawabAnalisis, jawabKemampuan } from './core/ai-analisis.js?v=20261212a';
+import { susunLaporan } from './core/laporan-ai.js?v=20261212a';
+import { ringkasData } from './core/ai-data.js?v=20261212a';
 
 let S = {};
 
@@ -904,7 +904,7 @@ export function produk() {
     list
       .map((p, i) => {
         const k = kat(p.kategori_id);
-        return `<tr><td>${i + 1}</td><td class="l"><b>${esc(p.nama)}</b></td><td class="l">${esc(k?.nama || '-')}</td><td class="l"><code>${esc(p.barcode || '-')}</code></td><td class="r">${rp(p.harga)}</td><td class="r">${rp(p.harga_beli)}</td><td class="r"><span class="b ${p.stok <= p.stok_minimum ? 'r' : 'g'}">${p.stok}</span>${(p.isi_pack || 1) > 1 ? `<small class="pk">${packTxt(p)}</small>` : ''}</td><td class="r">${p.stok_minimum}</td><td class="r"><button class="btn sm" data-act="editp" data-id="${p.id}">Ubah</button></td></tr>`;
+        return `<tr><td>${i + 1}</td><td class="l"><b>${esc(p.nama)}</b></td><td class="l">${esc(k?.nama || '-')}</td><td class="l"><code>${esc(p.barcode || '-')}</code></td><td class="r">${rp(p.harga)}</td><td class="r">${rp(p.harga_beli)}</td><td class="r"><span class="b ${p.stok <= p.stok_minimum ? 'r' : 'g'}">${p.stok}</span>${(p.isi_pack || 1) > 1 ? `<small class="pk">${packTxt(p)}</small>` : ''}</td><td class="r">${p.stok_minimum}</td><td class="r"><button class="btn sm" data-act="riwp" data-id="${p.id}">Riwayat</button> <button class="btn sm" data-act="editp" data-id="${p.id}">Ubah</button></td></tr>`;
       })
       .join('') || `<tr><td colspan="9">${fk ? 'Tidak ada produk di kategori ini.' : 'Belum ada produk.'}</td></tr>`
   }</table></div></div>
@@ -2059,7 +2059,7 @@ async function simpan(ok) {
    ========================================================================== */
 
 export function pform(p = {}) {
-  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan kode batang produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Kode Batang</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn pindai-f"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off">${ikPindai()}</div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div><div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label>${p.id ? `<input name="stok" value="${p.stok}" readonly tabindex="-1" class="ro" aria-describedby="stokcat">` : `<input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="0">`}</div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div>${p.id ? '<small id="stokcat" class="note" style="display:block;margin:-2px 0 12px">Stok saat ini tidak dapat diubah di sini. Ubah lewat menu Manajemen Stok (barang masuk, keluar, atau penyesuaian).</small>' : ''}<div class="fg"><label>Isi per kemasan (buah)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per kemasan. Stok di tabel tampil sebagai kemasan + buah.</small></div>`;
+  return `${p.id ? '<p class="note" style="margin:0 0 10px">Nama dan kode batang produk tidak dapat diubah.</p>' : ''}<div class="fg"><label>Nama produk</label><input name="nama" required value="${esc(p.nama)}"${p.id ? ' readonly class="ro"' : ''}></div><div class="row"><div class="fg"><label>Kode Batang</label>${p.id ? `<input name="barcode" value="${esc(p.barcode)}" readonly class="ro">` : `<div class="scn pindai-f"><input name="barcode" value="${esc(p.barcode)}" inputmode="numeric" autocomplete="off">${ikPindai()}</div>`}</div><div class="fg"><label>Kategori</label><select name="kategori_id"><option value="">Tanpa Kategori</option>${opts(db.kategori, p.kategori_id)}</select></div></div><div class="row"><div class="fg"><label>Harga jual</label><input name="harga" type="number" min="0" required value="${p.harga ?? ''}"></div><div class="fg"><label>Harga beli</label><input name="harga_beli" type="number" min="0" required value="${p.harga_beli ?? ''}"></div></div>${p.id ? `<div class="fg"><label>Alasan ubah harga jual ${tip('Isi alasan bila harga jual diubah, misalnya "harga kulak naik" atau "promo". Alasan, waktu, dan asal perubahan (web/android/desktop) tercatat di Riwayat Harga dan terlihat juga di aplikasi Android.')}</label><input name="alasan" maxlength="200" placeholder="Wajib diisi jika harga jual berubah"></div>` : ''}<div class="row"><div class="fg"><label>${p.id ? 'Stok saat ini' : 'Stok awal'}</label>${p.id ? `<input name="stok" value="${p.stok}" readonly tabindex="-1" class="ro" aria-describedby="stokcat">` : `<input name="stok" type="number" min="0" step="1" inputmode="numeric" required value="0">`}</div><div class="fg"><label>Stok minimum</label><input name="stok_minimum" type="number" min="0" step="1" inputmode="numeric" required value="${p.stok_minimum ?? 5}"></div></div>${p.id ? '<small id="stokcat" class="note" style="display:block;margin:-2px 0 12px">Stok saat ini tidak dapat diubah di sini. Ubah lewat menu Manajemen Stok (barang masuk, keluar, atau penyesuaian).</small>' : ''}<div class="fg"><label>Isi per kemasan (buah)</label><input name="isi_pack" type="number" min="1" step="1" inputmode="numeric" value="${p.isi_pack ?? 1}"><small>Isi 1 bila tidak dijual per kemasan. Stok di tabel tampil sebagai kemasan + buah.</small></div>`;
 }
 
 export function saveP(d, p) {
@@ -2096,6 +2096,24 @@ export function saveP(d, p) {
     stok_minimum: stokMin,
     updated_at: new Date().toISOString()
   };
+  if (p && v.harga !== p.harga) {
+    const alasan = (d.alasan || '').trim();
+    if (!alasan) {
+      toast('Isi alasan perubahan harga jual dulu');
+      return false;
+    }
+    const uid = Number(me?.id);
+    (db.riwayat_harga ||= []).unshift({
+      id: ++db.n,
+      produk_id: p.id,
+      harga_lama: p.harga,
+      harga_baru: v.harga,
+      alasan,
+      sumber: 'web',
+      user_id: Number.isFinite(uid) && uid > 0 ? uid : null,
+      waktu: new Date().toISOString()
+    });
+  }
   if (p) {
     Object.assign(p, v);
   } else {
@@ -2104,6 +2122,22 @@ export function saveP(d, p) {
     if (stokBaru > 0) mut(n, 'masuk', stokBaru, { hb: n.harga_beli, cat: 'Stok awal' });
   }
   simpan('Produk disimpan');
+}
+
+const NAMA_SUMBER = { web: 'Web', android: 'Android', desktop: 'Desktop', backend: 'Server', lainnya: 'Lainnya' };
+
+/** Isi jendela Riwayat Harga satu produk: tanggal, harga lama -> baru, selisih, alasan, dan asal perubahan. | param: p (produk) | return: string HTML */
+export function riwayatHargaHtml(p) {
+  const rows = (db.riwayat_harga || []).filter((r) => r.produk_id === p.id).sort((x, y) => new Date(y.waktu) - new Date(x.waktu));
+  const info = tip('Setiap kali harga jual diubah (dari web, aplikasi Android, atau komputer kasir), perubahannya dicatat di sini lengkap dengan alasan dan asalnya.');
+  if (!rows.length) return `<p class="note">Belum ada perubahan harga yang tercatat untuk <b>${esc(p.nama)}</b>. ${info}</p>`;
+  const tr = rows
+    .map((r) => {
+      const s = (r.harga_baru ?? 0) - (r.harga_lama ?? 0);
+      return `<tr><td class="l">${dt(r.waktu)}</td><td class="r">${rp(r.harga_lama)} → <b>${rp(r.harga_baru)}</b><small class="b ${s > 0 ? 'g' : 'r'}" style="display:inline-block;margin-top:2px">${s > 0 ? 'Naik' : 'Turun'} ${rp(Math.abs(s))}</small></td><td class="l">${esc(r.alasan || '-')}</td><td class="l"><span class="b">${esc(NAMA_SUMBER[r.sumber] || r.sumber)}</span></td></tr>`;
+    })
+    .join('');
+  return `<p class="note" style="margin:0 0 8px"><b>${esc(p.nama)}</b> ${info}</p><div class="tw"><table><thead><tr><th class="l">Waktu</th><th class="r">Harga jual</th><th class="l">Alasan</th><th class="l">Dari</th></tr></thead><tbody>${tr}</tbody></table></div>`;
 }
 
 export function kform(k) {

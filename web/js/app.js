@@ -18,9 +18,9 @@
    NAV : susunan menu sidebar, dikelompokkan per grup
    ========================================================================== */
 
-import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261204a';
+import { load, db, setDB, me, setMe, KS, save, setStatusTransaksi, galat } from './core/db.js?v=20261212a';
 import { $, esc, rp, dt, ico, toast, modal, ask, tip } from './ui.js?v=20261210j';
-import { dengarScanner } from './core/scan.js?v=20261210z';
+import { dengarScanner } from './core/scan.js?v=20261212a';
 import {
   terapkanFilter,
   dashboard,
@@ -38,10 +38,11 @@ import {
   setShellRef,
   pform,
   saveP,
+  riwayatHargaHtml,
   kform,
   stBadge,
   sah
-} from './pages.js?v=20261212c';
+} from './pages.js?v=20261212d';
 
 const PG = {
   dashboard: { t: 'Beranda', s: '', html: dashboard },
@@ -322,6 +323,7 @@ function onClick(e) {
       } catch (e) {}
       route();
     } else if (a === 'addp') modal('Tambah produk', pform(), 'Simpan', (d) => saveP(d));
+    else if (a === 'riwp') modal('Riwayat perubahan harga', riwayatHargaHtml(prod(id)), '');
     else if (a === 'editp') {
       const p = prod(id);
       modal('Ubah produk', pform(p), 'Simpan', (d) => saveP(d, p));

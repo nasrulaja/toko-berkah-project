@@ -50,6 +50,19 @@ class RiwayatHargaFragment : Fragment(R.layout.fragment_riwayat_harga) {
         binding.productCard.show(product)
         binding.tvChangeCount.text = "${product.history.size} perubahan"
         binding.rvHistory.adapter = HistoryAdapter(product.history)
+
+        // Ambil riwayat bersama dari database (web, Android, desktop) lalu tampilkan.
+        val id = product.serverId ?: return
+        Thread {
+            val remote = com.tokoberkah.pos.data.api.RemoteCatalog.fetchPriceHistory(id) ?: return@Thread
+            activity?.runOnUiThread {
+                if (_binding == null) return@runOnUiThread
+                product.history.clear()
+                product.history.addAll(remote)
+                binding.tvChangeCount.text = "${product.history.size} perubahan"
+                binding.rvHistory.adapter = HistoryAdapter(product.history)
+            }
+        }.start()
     }
 
     override fun onDestroyView() {

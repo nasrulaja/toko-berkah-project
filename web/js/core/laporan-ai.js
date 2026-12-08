@@ -6,8 +6,8 @@
    Jadi berkas yang diunduh selalu cocok dengan isi aplikasi.
    ========================================================================== */
 
-import { db, sah } from './db.js?v=20261204a';
-import { dataTerlaris, saranBelanja, dataMargin, cariJanggal } from './ai-analisis.js?v=20261210w';
+import { db, sah } from './db.js?v=20261212a';
+import { dataTerlaris, saranBelanja, dataMargin, cariJanggal } from './ai-analisis.js?v=20261212a';
 
 /* Versi di atas HARUS sama dengan yang dipakai pages.js/app.js. Bila berbeda,
    browser memuat db.js sebagai modul kedua dengan variabel db sendiri yang

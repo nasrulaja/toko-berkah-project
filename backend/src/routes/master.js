@@ -2,7 +2,21 @@
    Peta kolom Supabase (lihat js/core/api.js):
      produk.harga_jual -> harga jual, produk.harga_beli (opsional), produk.stok */
 const express = require('express');
-const { get, write } = require('../supabase');
+const { get, write, waktuWib } = require('../supabase');
+
+const SUMBER_OK = ['web', 'android', 'desktop', 'backend'];
+
+/** Catat perubahan harga jual ke riwayat_harga (dilihat web, Android, dan desktop). Gagal mencatat tidak membatalkan perubahan harganya. */
+async function catatRiwayatHarga(produkId, lama, baru, b) {
+  if (Number(lama) === Number(baru)) return;
+  const sumber = SUMBER_OK.includes(b?.sumber) ? b.sumber : 'backend';
+  const alasan = String(b?.alasan || '').trim().slice(0, 200) || 'Penyesuaian harga manual.';
+  try {
+    await write('POST', 'riwayat_harga', [{ produk_id: Number(produkId), harga_lama: lama, harga_baru: baru, alasan, sumber, waktu: waktuWib() }]);
+  } catch (e) {
+    console.error('[riwayat_harga] gagal mencatat:', e.message);
+  }
+}
 
 const router = express.Router();
 
@@ -131,13 +145,15 @@ router.patch('/products/:id', async (req, res, next) => {
       if (b[k] !== undefined) badan[k] = b[k];
     }
     if (!Object.keys(badan).length) return res.status(400).json({ error: 'tidak ada kolom yang diubah' });
+    const sebelum = badan.harga_jual !== undefined ? await get('produk', `select=id,harga_jual&id=eq.${req.params.id}`) : [];
     badan.updated_at = new Date().toISOString();
     const [row] = await write('PATCH', `produk?id=eq.${req.params.id}`, badan, true);
+    if (sebelum.length) await catatRiwayatHarga(req.params.id, sebelum[0].harga_jual, row.harga_jual, b);
     res.json(row);
   } catch (e) { next(e); }
 });
 
-/** PATCH /api/products/:id/price — { harga_jual } (halaman Ubah Harga) */
+/** PATCH /api/products/:id/price — { harga_jual, alasan, sumber } (halaman Ubah Harga); dicatat ke riwayat_harga */
 router.patch('/products/:id/price', async (req, res, next) => {
   try {
     const harga = Number(req.body?.harga_jual);
@@ -150,6 +166,7 @@ router.patch('/products/:id/price', async (req, res, next) => {
       { harga_jual: harga, updated_at: new Date().toISOString() },
       true
     );
+    await catatRiwayatHarga(req.params.id, lama[0].harga_jual, row.harga_jual, req.body);
     res.json({ id: row.id, harga_lama: lama[0].harga_jual, harga_baru: row.harga_jual });
   } catch (e) { next(e); }
 });

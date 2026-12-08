@@ -8,7 +8,7 @@
 // Bila berbeda, browser memuat core/db.js DUA KALI sebagai modul terpisah:
 // setDB() mengisi salinan A, sedangkan `db` di sini tetap undefined sehingga
 // bukaScan() melempar galat dan tombol Pindai seolah tidak berfungsi.
-import { db } from './db.js?v=20261204a';
+import { db } from './db.js?v=20261212a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
