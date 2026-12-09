@@ -380,7 +380,6 @@ class BarangMasukActivity : AppCompatActivity() {
     private fun saveEntry(e: Entry) {
         val n = qty
         val sellPrice = binding.etSellPrice.text.toString().toIntOrNull()
-        binding.btnSave.isEnabled = false
 
         // Terapkan ke katalog dalam memori (produk yang dikenal dari ProductRepository).
         val target = e.source
@@ -396,7 +395,6 @@ class BarangMasukActivity : AppCompatActivity() {
             tersimpan = true
         }
 
-        binding.btnSave.isEnabled = true
         if (tersimpan) {
             Toast.makeText(
                 this,
