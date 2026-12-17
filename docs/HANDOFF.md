@@ -1,7 +1,7 @@
 # HANDOFF — Toko Berkah Android App (read this first)
 
 > For the future assistant (and human): everything needed to resume this project
-> without re-explaining. Last updated: **11 Dec 2026**. Session ended with the
+> without re-explaining. Last updated: **17 Dec 2026**. Session ended with the
 > project in a clean, known state — see "Resume checklist".
 
 ---
@@ -34,11 +34,14 @@
   the OLD Figma PAT and the Render API key (both superseded 9 Dec 2026).
 - User delegates direct code edits to the assistant.
 
-## 3. Git state at session end (11 Dec 2026)
+## 3. Git state at session end (17 Dec 2026)
 
-- Local `main` = **`6212c65`** = pushed `fix/unify-page-style` (9 commits total:
-  8 earlier unify-style commits + `6212c65` "chore: bersihkan file mati + ganti
-  aset ikon dengan logo keranjang").
+- Local `main` = **`7fe4936`** = pushed `fix/unify-page-style`:
+  `7fe4936` "docs: tambah HANDOFF.md..." + `6212c65` "chore: bersihkan file mati
+  + ganti aset ikon dengan logo keranjang" + 8 earlier unify-style commits.
+  (First attempt `e757c4f` was rejected by **GitHub Push Protection** — this doc
+  had Figma tokens in it; tokens removed, commit amended to `7fe4936`. Never
+  write API tokens into this repo.)
 - `origin/main` = `7714a32` — advanced past our base `28d8cd7`, so the PR needs
   **"Update branch"** before merge.
 - PR creation link: https://github.com/nasrulaja/toko-berkah-project/pull/new/fix/unify-page-style
